@@ -18,7 +18,8 @@ check('Black Ops One and Pixelify Sans loaded', await evaluate(`document.fonts.c
 const widths = await evaluate(`(() => { const c = document.createElement('canvas').getContext('2d'); const w = (f) => { c.font = f; return c.measureText('OPERATION VALLEY WARLIFT 0123456789').width; };
   return { pixelify: [w('16px "Pixelify Sans", monospace'), w('16px "Pixelify Sans", serif')], blackops: [w('16px "Black Ops One", monospace'), w('16px "Black Ops One", serif')] }; })()`);
 check('both fonts draw the Latin letters themselves', widths.pixelify[0] === widths.pixelify[1] && widths.blackops[0] === widths.blackops[1], JSON.stringify(widths));
-check('every sprite loaded', await evaluate(`['gunship','rival','infantry','recon','tank','aa','hq','enemyHq','outpost','crate','trees','rocks'].every((k) => __warlift.textures.exists(k) && __warlift.textures.get(k).getSourceImage().width === 16)`));
+check('every sprite and scenery strip loaded', await evaluate(`['gunship','rival','infantry','recon','tank','aa','hq','enemyHq','outpost','crate'].every((k) => __warlift.textures.get(k).getSourceImage().width === 16)
+  && Object.entries({ pines: 9, oaks: 6, shrubs: 7, tufts: 6, stones: 10, stumps: 5, drums: 6, boxes: 6, sandbags: 5, barriers: 5, gear: 7, debris: 8 }).every(([k, n]) => __warlift.textures.get(k).frameTotal - 1 === n)`));
 
 await tap('Enter');
 await until(() => evaluate(`__warlift.scene.isActive('battle') && __warlift.scene.isActive('hud')`));

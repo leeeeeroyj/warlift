@@ -12,6 +12,7 @@ Usage (stdlib only, run from anywhere):
   python3 -I tools/sprites.py build                        # export sprites + write design/concept-sheet.html
 
 Slots live in tools/sprite_slots.json: {"slot": {"subjects": [...], "picks": [ids], "chosen": id}}.
+A slot with "strip": true exports every pick as one row of 16 px frames (assets/sprites/<slot>.png), for variants.
 "browse" (default 48) caps how many sprites per subject the contact sheet shows.
 """
 import base64, gzip, json, os, struct, sys, urllib.request, zlib
@@ -178,6 +179,13 @@ def build(catalog):
                     handle.write(data)
             entries.append({"id": sprite, "subject": catalog.subject_of(sprite),
                             "src": "data:image/png;base64," + base64.b64encode(data).decode()})
+        if slot.get("strip"):
+            # Variants for decoration: every pick, side by side, one 16 px frame each, in picks order.
+            frames = [catalog.rgba(sprite) for sprite in slot["picks"]]
+            width = 16 * len(frames)
+            rgba = b"".join(frame[y * 64:(y + 1) * 64] for y in range(16) for frame in frames)
+            with open(os.path.join(assets, f"{name}.png"), "wb") as handle:
+                handle.write(png(width, 16, rgba))
         sheet[name] = entries
         print(f"{name}: {len(entries)}")
     template_path = os.path.join(ROOT, "design", "concept-sheet.template.html")

@@ -9,6 +9,10 @@ export interface ControlState {
   fire: boolean;
   /** Held: a tap and a hold do different things. */
   grab: boolean;
+  /** Where the mouse is aiming while it fires, in canvas px; null otherwise. */
+  pointer: { x: number; y: number } | null;
+  /** The controller's right stick, if pushed: aims and fires. */
+  stick: { x: number; y: number } | null;
   /** Edges: true only on the frame they're pressed. */
   confirm: boolean;
   back: boolean;
@@ -28,7 +32,8 @@ type KeyName = 'LEFT' | 'RIGHT' | 'UP' | 'DOWN' | 'A' | 'D' | 'W' | 'S' | 'SPACE
 
 /**
  * One input layer. Keyboard: arrows or WASD fly, Z/Space/J fire, X/K/Shift grab, M sound, P pause, Enter start,
- * Esc back. Mouse: left fires, right grabs. Controller: left stick or D-pad flies, A/RT fire, B/X/RB grab, Y sound,
+ * Esc back. Mouse: left fires at the pointer, right grabs. Controller: left stick or D-pad flies, A/RT fire, the
+ * right stick aims and fires, B/X/RB grab, Y sound,
  * Start pause (and confirm), Back returns. The last device used decides the hints. Construct one per scene.
  */
 export class Controls {
@@ -69,7 +74,9 @@ export class Controls {
       x: (k.RIGHT.isDown || k.D.isDown ? 1 : 0) - (k.LEFT.isDown || k.A.isDown ? 1 : 0),
       y: (k.DOWN.isDown || k.S.isDown ? 1 : 0) - (k.UP.isDown || k.W.isDown ? 1 : 0),
     };
-    let fire = k.SPACE.isDown || k.Z.isDown || k.J.isDown || (mouse && pointer.leftButtonDown());
+    const mouseFire = mouse && pointer.leftButtonDown();
+    let fire = k.SPACE.isDown || k.Z.isDown || k.J.isDown || mouseFire;
+    let stick: ControlState['stick'] = null;
     let grab = k.X.isDown || k.K.isDown || k.SHIFT.isDown || (mouse && pointer.rightButtonDown());
     let confirm = just('Enter', 'NumpadEnter', 'Space');
     let back = just('Escape');
@@ -95,7 +102,12 @@ export class Controls {
         move.x = mx;
         move.y = my;
       }
-      fire ||= down.has(BTN.A) || trigger;
+      const rx = pad.rightStick.x, ry = pad.rightStick.y;
+      if (Math.hypot(rx, ry) > 0.35) {
+        stick = { x: rx, y: ry };
+        this.device = 'pad';
+      }
+      fire ||= down.has(BTN.A) || trigger || !!stick;
       grab ||= down.has(BTN.B) || down.has(BTN.X) || down.has(BTN.RB);
       confirm ||= edges.has(BTN.A) || edges.has(BTN.START);
       back ||= edges.has(BTN.BACK);
@@ -108,6 +120,7 @@ export class Controls {
       move.x /= len;
       move.y /= len;
     }
-    return { move, fire, grab, confirm, back, mute, pause, device: this.device };
+    const aim = mouseFire ? { x: pointer.x, y: pointer.y } : null;
+    return { move, fire, grab, pointer: aim, stick, confirm, back, mute, pause, device: this.device };
   }
 }

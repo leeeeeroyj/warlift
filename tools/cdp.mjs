@@ -35,7 +35,9 @@ export async function session({ project, out, port, debugPort, width = 1664, hei
   // A server already on the port would be tested in place of this checkout: refuse instead.
   if (await fetch(`http://localhost:${port}/`).then(() => true, () => false)) throw new Error(`port ${port} is already in use`);
   // Own process groups, so cleanup takes the children too (npx leaves vite running if only npx is killed).
-  const vite = spawn('npx', ['vite', '--port', String(port), '--strictPort'], { cwd: project, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  // --bypass-lock: Vite 8.4+ won't start a second server for a project that already has one (say, `npm run dev`),
+  // but each test needs its own on its own port.
+  const vite = spawn('npx', ['vite', '--port', String(port), '--strictPort', '--bypass-lock'], { cwd: project, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   const chrome = spawn('google-chrome', [
     '--headless=new', '--no-sandbox', '--hide-scrollbars', '--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
     `--remote-debugging-port=${debugPort}`, `--user-data-dir=${out}/profile`, `--window-size=${width},${height}`, 'about:blank',

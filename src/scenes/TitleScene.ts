@@ -1,19 +1,26 @@
 import Phaser from 'phaser';
-import { COLORS, FACING, HEIGHT, RENDER_SCALE, SPRITES, TEXT, WIDTH } from '../config';
+import { Atmosphere } from '../atmosphere';
+import { COLORS, EFFECTS, HEIGHT, RENDER_SCALE, SPRITES, TEXT, WIDTH } from '../config';
 import { Controls } from '../controls';
+import { Effects } from '../effects';
+import { GunshipView } from '../gunship';
 import { VALLEY } from '../maps';
-import { bakeTerrain } from '../terrain';
+import { Ground } from '../terrain';
 import { label } from '../text';
 import { fitCamera, reducedMotion } from '../view';
+import { placeWorld, STRIPS, worldFor, type World } from '../world';
 
-/** The name over The Valley, with a gunship crossing it. */
+/** The name over The Valley: the camera drifts across the map while a gunship sweeps low over it. */
 export class TitleScene extends Phaser.Scene {
   private controls!: Controls;
-  private ground!: Phaser.GameObjects.Image;
-  private gunship!: Phaser.GameObjects.Image;
+  private world!: World;
+  private gunship!: GunshipView;
+  private effects!: Effects;
+  private atmosphere!: Atmosphere;
   private start!: Phaser.GameObjects.Text;
   private padStatus!: Phaser.GameObjects.Text;
   private clock = 0;
+  private washAcc = 0;
   private still = false;
   private leaving = false;
 
@@ -23,6 +30,7 @@ export class TitleScene extends Phaser.Scene {
 
   preload() {
     for (const key of SPRITES) this.load.image(key, `sprites/${key}.png`);
+    for (const key of Object.keys(STRIPS)) this.load.spritesheet(key, `sprites/${key}.png`, { frameWidth: 16, frameHeight: 16 });
   }
 
   create() {
@@ -31,17 +39,25 @@ export class TitleScene extends Phaser.Scene {
     this.still = reducedMotion();
     fitCamera(this, RENDER_SCALE);
     this.controls = new Controls(this);
-    const key = 'title-ground';
-    if (!this.textures.exists(key)) this.textures.addCanvas(key, bakeTerrain(VALLEY));
-    this.ground = this.add.image(0, 0, key).setOrigin(0, 0);
-    this.gunship = this.add.image(0, 96, 'gunship').setFlipX(FACING.gunship !== 1);
-    this.add.graphics().fillStyle(COLORS.night, 0.62).fillRect(0, 0, WIDTH, HEIGHT);
-    this.cameras.main.fadeIn(250);
+    this.world = worldFor(this, VALLEY);
+    placeWorld(this, this.world);
+    this.effects = new Effects(this, this.still);
+    this.atmosphere = new Atmosphere(this, this.world, this.effects, this.still);
+    this.gunship = new GunshipView(this);
 
+    // Everything below is drawn by a second camera that stays put while the main one drifts over the map.
+    const ui: Phaser.GameObjects.GameObject[] = [];
+    const keep = <T extends Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Depth>(o: T) => {
+      o.setDepth(20000);
+      ui.push(o);
+      return o;
+    };
+    keep(this.add.graphics().fillStyle(COLORS.night, 0.5).fillRect(0, 0, WIDTH, HEIGHT));
     const cx = WIDTH / 2;
     const text = (x: number, y: number, s: string, size: number, color: string, align: 'left' | 'center' | 'right' = 'center') =>
-      label(this, x, y, s, size, color, { align });
-    label(this, cx, 22, 'WARLIFT', 48, TEXT.brass, { title: true, align: 'center' });
+      keep(label(this, x, y, s, size, color, { align }));
+    keep(label(this, cx + 2, 24, 'WARLIFT', 48, '#0b0d0b', { title: true, align: 'center' }).setAlpha(0.6));
+    keep(label(this, cx, 22, 'WARLIFT', 48, TEXT.brass, { title: true, align: 'center' }));
     text(cx, 78, 'FLY IT IN.  DROP IT.  TAKE THE GROUND.', 8, TEXT.ink);
     this.start = text(cx, 112, '> START <', 14, TEXT.brass).setInteractive({ useHandCursor: true });
     this.start.on('pointerdown', () => this.begin());
@@ -49,23 +65,39 @@ export class TitleScene extends Phaser.Scene {
     text(cx, 132, touch ? 'TAP START' : 'PRESS ENTER OR A, OR CLICK START', 7, TEXT.dim);
 
     const column = (x: number, title: string, keys: string, actions: string) => {
-      text(x, 152, title, 7, TEXT.brass);
-      label(this, x - 3, 164, keys, 7, TEXT.ink, { align: 'right' });
-      label(this, x + 3, 164, actions, 7, TEXT.dim);
+      text(x, 150, title, 7, TEXT.brass);
+      keep(label(this, x - 3, 162, keys, 7, TEXT.ink, { align: 'right' }));
+      keep(label(this, x + 3, 162, actions, 7, TEXT.dim));
     };
-    column(120, 'KEYBOARD', 'ARROWS / WASD\nESC', 'FLY\nTITLE');
-    column(300, 'CONTROLLER', 'L-STICK / D-PAD\nBACK', 'FLY\nTITLE');
-    this.padStatus = text(cx, 206, '', 7, TEXT.dim);
+    column(120, 'KEYBOARD + MOUSE', 'ARROWS / WASD\nZ / SPACE / CLICK\nESC', 'FLY\nFIRE\nTITLE');
+    column(300, 'CONTROLLER', 'L-STICK / D-PAD\nA / RT / R-STICK\nBACK', 'FLY\nFIRE\nTITLE');
+    this.padStatus = text(cx, 208, '', 7, TEXT.dim);
+
+    const uiCam = this.cameras.add(0, 0, WIDTH * RENDER_SCALE, HEIGHT * RENDER_SCALE).setZoom(RENDER_SCALE).centerOn(WIDTH / 2, HEIGHT / 2);
+    this.cameras.main.ignore(ui);
+    uiCam.ignore(this.children.list.filter((o) => !ui.includes(o)));
+    for (const cam of [this.cameras.main, uiCam]) cam.fadeIn(250);
   }
 
   update(_time: number, delta: number) {
     const dt = Math.min(0.05, delta / 1000);
     this.clock += dt;
-    // The ground drifts by and a gunship crosses it, left to right, every 8 seconds.
-    const drift = this.still ? 0 : this.clock * 6;
-    this.ground.setPosition(-Math.round(drift % 600), -200);
-    const t = (this.clock % 8) / 8;
-    this.gunship.setPosition(Math.round(-20 + t * (WIDTH + 40)), 96 + (this.still ? 0 : Math.round(Math.sin(this.clock * 5))));
+    // The camera drifts slowly along the valley; a gunship sweeps across it, low, every 8 seconds.
+    const panX = this.still ? 300 : 200 + ((this.clock * 8) % 900), panY = 180;
+    this.cameras.main.centerOn(Math.round(panX) + WIDTH / 2, panY + HEIGHT / 2);
+    const t = (this.clock % 8) / 8, gx = panX - 30 + t * (WIDTH + 60), gy = panY + 104;
+    this.gunship.draw(gx, gy, 1, this.clock, dt, this.still);
+    this.washAcc += dt * (EFFECTS.wash + 112 * EFFECTS.washPerSpeed);
+    const n = Math.floor(this.washAcc);
+    if (n) {
+      this.washAcc -= n;
+      const g = this.world.ground;
+      this.effects.wash(gx, gy + 2, 112, 0, g.colourAt(gx, gy + 2), g.kindAt(gx, gy + 2) === Ground.Water, n);
+    }
+    this.effects.update(dt);
+    this.atmosphere.update(dt);
+    this.effects.draw();
+
     const input = this.controls.read();
     if (input.confirm) this.begin();
     this.start.setAlpha(this.still || this.clock % 1 < 0.6 ? 1 : 0.55);
@@ -76,7 +108,7 @@ export class TitleScene extends Phaser.Scene {
   private begin() {
     if (this.leaving) return;
     this.leaving = true;
-    this.cameras.main.fadeOut(250);
+    for (const cam of this.cameras.cameras) cam.fadeOut(250);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('battle'));
   }
 }

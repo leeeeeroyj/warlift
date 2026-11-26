@@ -37,9 +37,7 @@ export const TEXT = {
 };
 
 /** Sprite slots exported by tools/sprites.py to assets/sprites/<slot>.png. */
-export const SPRITES = [
-  'gunship', 'rival', 'infantry', 'recon', 'tank', 'aa', 'hq', 'enemyHq', 'outpost', 'crate', 'trees', 'rocks',
-] as const;
+export const SPRITES = ['gunship', 'rival', 'infantry', 'recon', 'tank', 'aa', 'hq', 'enemyHq', 'outpost', 'crate'] as const;
 export type SpriteKey = (typeof SPRITES)[number];
 
 /** Which way each vehicle sprite faces as drawn (1 right, -1 left). It's mirrored to face the way it moves. */
@@ -63,3 +61,15 @@ export const GUNSHIP = {
  * at a steady speed the view leads by velocity × (lead − 1/ease): 28 px sideways at full speed.
  */
 export const CAMERA = { leadX: 0.45, leadY: 0.35, ease: 5, raise: 6 };
+
+/**
+ * The gunship's cannon. A round leaves the nose, flies `speed` px/s over the ground and comes down `range` px away
+ * (or where the mouse points, if nearer), unless scenery stops it first. Two barrels fire in turn.
+ */
+export const CANNON = { interval: 0.16, speed: 340, range: 130, spread: 0.04, damage: 1 };
+
+/**
+ * Effects: the particle and scorch-mark caps, the wind that carries smoke and dust (px/s, to the right), and the rotor
+ * wash: dust particles per second while hovering, plus more per px/s of speed.
+ */
+export const EFFECTS = { maxParticles: 1400, maxDecals: 60, wind: 7, wash: 22, washPerSpeed: 0.22 };

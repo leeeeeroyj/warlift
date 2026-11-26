@@ -91,12 +91,14 @@ Vite 8 + Phaser 4 + TypeScript, current on 2026-11-26: `phaser ^4.2.1`, `vite ^8
 | `controls.ts` | Keyboard + mouse (pointer aim), controller (right-stick aim), last device for hints; latched presses | OV |
 | `touch.ts` | Floating stick in the left 40%, GRAB button with drag-to-choose, auto-fire | OV floating stick + new |
 | `synth.ts`, `music.ts`, `sfx.ts` | FM voices, a lookahead sequencer with layers, sfx in key | OV |
-| `effects.ts` | Sparks, rings, smoke, shake in game px, flashes | SE/OV |
+| `world.ts` | Places each map's scenery from its seed, bakes flat details and shadows into the ground, stands tall props up sorted by ground y | new (art pass) |
+| `effects.ts` | Own particle system in whole pixels (dust, spray, fire, smoke, sparks, debris with height and bounce), scorch decals, shake in game px | new (art pass) |
+| `atmosphere.ts`, `gunship.ts` | Cloud shadows, water glints, wreck smoke; the gunship's rim, shadow and rotor | new (art pass) |
 | `hi.ts`, `attract.ts`, `view.ts`, `text.ts` | As in every game | OV |
 
 **Team marks are drawn in code**, not baked into sprites: rings, plates, diamonds, flags, glyphs, warning rings. Enemy sprites get a darkened copy at load (brightness, not hue).
 
-**Scale:** units and gunships at 1×, HQs, outposts and cover at 2× (whole-pixel scales only). Vehicles are side views mirrored to face the way they move; each pick's resting direction comes from the sheet's *Faces* switch.
+**Scale:** everything at 1×, scenery included (the 2× landmarks looked out of place next to the 1× gunship). Vehicles are side views mirrored to face the way they move; each pick's resting direction comes from the sheet's *Faces* switch.
 
 ## Sound and music plan (B6)
 
@@ -165,14 +167,21 @@ The concept-sheet mockup ran 90 s of pilot vs. Viper headless with no errors, an
 - **2026-11-26 Camera lead is 28 px at full speed.** The camera aims 0.45 s ahead but eases at 5 per second, so it trails its aim by 0.2 s: 112 × 0.25 = 28 px. That's the mockup's feel, which the user reviewed, so it stays; `config.ts` explains it.
 - **2026-11-26 Commits and pushes only as leeeeeroyj** (user: "always github as leeeeeroyj"). The user asked for milestone 1 to be completed, pushed included; later milestones still wait for the go-ahead before committing.
 - **2026-11-26 Test ports:** Vite 5301 and up, Chrome debugging 9501 and up, clear of the other games' tests.
+- **2026-11-26 Art pass before milestone 2** (user: the map "looks too boring", the large sprites "look out of place"; keep the retro feel but modernise it, with dust off the helicopter and better bullets, explosions and effects). Everything is now 1×. Scenery comes from strips of variants picked from the same CC0 atlas (`tools/sprite_slots.json`, `"strip": true` slots: pines, oaks, shrubs, tufts, stones, stumps, drums, boxes, sandbags, barriers, gear, debris). Woods and rock fields are dense clusters; HQs are camps (building, tents, dish, spotlight, stores, sandbag wall, wire, tank traps, fence); outposts are a watchtower in a sandbag ring. The yellow dome tent was left out as not military.
+- **2026-11-26 The cannon moved forward from milestone 2**, so the effects have something to show: 0.16 s, two barrels in turn, tracers at 340 px/s that come down 130 px out (or at the pointer if nearer), stopped by scenery. Fuel drums take 3 hits and set off neighbours within 18 px. Milestone 2 still adds hitting units.
+- **2026-11-26 The gunship has a faint pale rim** (1 px, 40% alpha) so the dark airframe reads by brightness over dark ground and the watchtowers, for colour-blind play.
+- **2026-11-26 Flight and camera easing made frame-rate independent** (`1 - e^(-k·dt)` instead of `k·dt`): the same feel at any frame rate, about 5% softer per frame at 60 fps. The 28 px lead test still passes.
+- **2026-11-26 Test servers pass `--bypass-lock`:** Vite 8.4 refuses a second dev server for a project that already has one running (say, `npm run dev`).
 
 ## Open questions
 
 None at the moment.
 
-## Status (2026-11-26: milestone 1 done)
+## Status (2026-11-26: milestone 1 done, art pass done)
 
 - **Milestone 1, skeleton + publishing:** Vite 8 + Phaser 4 + TypeScript project, self-hosted Black Ops One and Pixelify Sans (Latin subsets, with their OFL files), the title over The Valley, and the battle: The Valley's ground baked once (tracks, craters, scrub), HQs, outposts and cover as landmarks, your gunship flying 8 ways at 112 px/s with a shadow, stopped by the map's edges, under the look-ahead camera on whole pixels. The HUD has the top bar, the minimap (white cross, black square, hollow outposts, view box, blinking gunship) and a hint strip that fades.
   - `tools/m1-test.mjs`: 29/29 pass, including a check that both fonts draw their own Latin letters (it caught a wrong font subset: the first download was Pixelify's Cyrillic file). Screenshots of the title, the start, both far corners and mid-map looked at.
   - Repo `leeeeeroyj/warlift`: public, description and homepage set, Pages from the workflow (`https_enforced` true), wiki and projects off, topics set, vulnerability alerts on, GitHub-owned actions only, workflow token read-only, "Protect main" ruleset (no deletion, no force-push). Secret scanning and push protection on; the only collaborator is leeeeeroyj; no deploy keys, webhooks, Actions secrets or variables. MIT licence, README and hero screenshot.
+- **Art pass:** the map dressed at 1× from twelve scenery strips (about 900 standing props and 600 flat details on The Valley), baked soft shadows, rotor wash dust and spray, the cannon with tracers, muzzle flashes, casings and impacts by surface, exploding fuel drums with chain reactions, scorch marks and lingering fire, smoking wrecks, drifting cloud shadows, water glints, a HUD vignette, and the title panning over the dressed valley. Reduced motion turns off shake, cloud drift and twinkle.
+  - `tools/art-test.mjs`: 16/16 pass (placement, depth order, wash, firing, mouse aim, chain reaction, particle cap, reduced motion). `m1-test` still 29/29. Screenshots of the title, hover, flying, firing, a blast mid-burst and after, and water looked at.
 - **Next:** milestone 2, first playable, on the user's go-ahead.
