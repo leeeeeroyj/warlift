@@ -1,0 +1,1455 @@
+<title>Warlift Concept Sheet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;600&display=swap">
+<style>
+/* Layout: a field operations folder. The live battle leads, then the philosophy card, the two gunships, the units,
+   the map, the orders, how an operation plays, the sound, and the lineage. One committed dark look (a map table under
+   a lamp): deep green-slate ground, khaki for what matters, signal orange for danger. Type: Black Ops One (stencilled
+   military capitals) for names, Pixelify Sans for everything the game shows, Rubik for reading. */
+:root {
+  --night: #161d1a;     /* page ground */
+  --panel: #212b26;     /* raised surfaces */
+  --line: #38473f;      /* hairlines, empty cells */
+  --ink: #eef0e6;       /* primary text */
+  --dim: #a9b3a6;       /* secondary text */
+  --block: #e8c35a;     /* accent: khaki brass, for HUD, selection and points */
+  --brick: #ff7a3d;     /* second accent: signal orange, for shadows and danger */
+  --sky: #7cc8e8;       /* links, focus */
+  --font-title: "Black Ops One", "Arial Black", Impact, sans-serif;
+  --font-game: "Pixelify Sans", "Courier New", monospace;
+  --font-body: "Rubik", "Segoe UI", system-ui, sans-serif;
+  --step--1: 0.875rem; --step-0: 1rem; --step-1: 1.2rem; --step-2: 1.8rem; --step-3: clamp(2.6rem, 9vw, 5.6rem);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--night); color: var(--ink); font-family: var(--font-body); font-size: var(--step-0); line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px; margin: 0;
+}
+.wrap { max-width: 1264px; margin: 0 auto; display: grid; gap: 56px; }
+h1 { font-family: var(--font-title); font-weight: 400; font-size: var(--step-3); line-height: 0.95; color: var(--block); margin: 0; text-shadow: 4px 4px 0 var(--brick); }
+h2, h3 { font-family: var(--font-title); font-weight: 400; margin: 0; }
+h2 { font-size: var(--step-2); line-height: 1.1; text-wrap: balance; }
+h3 { font-size: var(--step-1); letter-spacing: 0.01em; }
+.label, kbd, .chip, button.primary, .seg button, .snd button { font-family: var(--font-game); font-weight: 700; }
+p { margin: 0; }
+.label { font-size: 0.875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.muted { color: var(--dim); }
+
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px; padding-top: 40px; }
+header.top .pitch { max-width: 62ch; margin-top: 18px; color: var(--dim); font-size: var(--step-1); line-height: 1.45; }
+.actions { display: grid; gap: 8px; justify-items: end; }
+button.primary {
+  font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--block); color: var(--night); border: 0; padding: 12px 18px; cursor: pointer;
+  box-shadow: 4px 4px 0 var(--brick);
+}
+button.primary:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--brick); }
+button:focus-visible, canvas:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+#copy-status { font-size: var(--step--1); color: var(--dim); min-height: 1.5em; }
+#picks-text { width: min(420px, 100%); height: 140px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); font: 12px/1.4 monospace; }
+
+/* Screen */
+.screen-block { display: grid; gap: 16px; }
+.section-head { display: grid; gap: 6px; max-width: 74ch; }
+.bezel { background: #07081a; border: 1px solid var(--line); padding: clamp(6px, 1.5vw, 16px); box-shadow: 0 0 0 4px var(--panel), 0 24px 60px -30px #000; }
+#screen { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 416 / 228; image-rendering: pixelated; touch-action: none; }
+.controls { display: grid; gap: 10px; }
+.keys { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.keys > .label { min-width: 104px; }
+.key { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+kbd { font-size: 0.875rem; min-width: 26px; padding: 3px 6px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-bottom-width: 3px; color: var(--ink); }
+.pad-status { font-size: var(--step--1); color: var(--dim); }
+.pad-status[data-on="true"] { color: var(--sky); }
+.seg { display: inline-flex; border: 1px solid var(--line); flex-wrap: wrap; }
+.seg button { font-size: 0.875rem; background: var(--panel); color: var(--dim); border: 0; padding: 6px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--block); color: var(--night); }
+.screen-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px 24px; }
+.screen-notes div { display: grid; gap: 2px; min-width: 0; align-content: start; }
+
+/* Philosophy card */
+.philo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0; border: 2px solid var(--block); background: var(--panel); }
+.philo div { padding: 16px 18px; display: grid; gap: 6px; align-content: start; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; }
+.philo strong { font-family: var(--font-game); font-weight: 700; color: var(--block); font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* Slot panels */
+.section { display: grid; gap: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 296px), 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 16px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.card-head { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.hero-sprite { width: 96px; height: 96px; image-rendering: pixelated; background: var(--night); border: 1px solid var(--line); }
+.hero-sprite.flip { transform: scaleX(-1); }
+.card-title { display: grid; gap: 4px; min-width: 0; justify-items: start; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 0.875rem; color: var(--night); background: var(--block); padding: 1px 6px; font-variant-numeric: tabular-nums; }
+.chip.ghost { background: transparent; color: var(--block); border: 1px solid var(--block); }
+.card p { font-size: 0.95rem; }
+.cands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cand { padding: 0; aspect-ratio: 1; background: var(--night); border: 1px solid var(--line); cursor: pointer; display: grid; place-items: center; }
+.cand img { width: 75%; height: 75%; image-rendering: pixelated; }
+.cand:hover { border-color: var(--dim); }
+.cand[aria-pressed="true"] { border-color: var(--block); box-shadow: inset 0 0 0 2px var(--block); }
+.meta { font-size: 0.8125rem; color: var(--dim); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.facing { display: flex; gap: 8px; align-items: center; font-size: var(--step--1); color: var(--dim); }
+
+/* Rules, orders */
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 32px; }
+.rules div { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 12px; align-content: start; }
+.rules strong { font-family: var(--font-game); font-weight: 700; color: var(--block); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.orders { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.orders div { background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-content: start; min-width: 0; }
+.orders .glyph { font-size: 2rem; line-height: 1; color: var(--block); grid-row: span 3; }
+.orders strong { font-family: var(--font-game); font-weight: 700; letter-spacing: 0.05em; }
+.orders .dir { font-size: var(--step--1); color: var(--dim); }
+.lineage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.lineage div { background: var(--panel); border: 1px solid var(--line); padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.lineage ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+
+/* Sound */
+.snd { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 760px) { .snd { grid-template-columns: minmax(0, 1fr); } }
+.snd ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.snd .pads { display: flex; flex-wrap: wrap; gap: 8px; }
+.snd button { font-size: 0.95rem; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-bottom-width: 3px; padding: 8px 12px; cursor: pointer; }
+.snd button.big { background: var(--block); color: var(--night); border-color: var(--brick); }
+.snd button[aria-pressed="true"] { background: var(--brick); color: var(--night); }
+footer { border-top: 1px solid var(--line); padding-top: 16px; font-size: var(--step--1); color: var(--dim); display: grid; gap: 6px; }
+footer a { color: var(--sky); }
+@media (prefers-reduced-motion: reduce) { button.primary:active { transform: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="label">Concept sheet · v0.2</p>
+      <h1>WARLIFT</h1>
+      <p class="pitch">Fly a heavy-lift gunship over a contested valley. Winch up infantry and armour at your HQ, drop them where the fight is and give them their orders. Take the outposts, hold your HQ, and destroy the enemy's before the ceasefire.</p>
+    </div>
+    <div class="actions">
+      <button class="primary" id="copy-picks" type="button">Copy my picks</button>
+      <span id="copy-status" role="status"></span>
+      <textarea id="picks-text" hidden readonly aria-label="Your picks as JSON"></textarea>
+    </div>
+  </header>
+
+  <section class="screen-block" aria-labelledby="screen-h">
+    <div class="section-head">
+      <h2 id="screen-h">Operation 1 · The Valley</h2>
+      <p class="muted">A live mockup at the game's real resolution (416&times;228), drawn at 4&times; like the game, on a map four screens wide and three tall. It plays a demo until you click the screen and take over. The music starts once you click (M or the speaker turns it off). Sprites you pick below swap in here.</p>
+    </div>
+    <div class="bezel"><canvas id="screen" width="1664" height="912" tabindex="0" aria-label="Game screen mockup. Click it, then fly with the arrow keys or W A S D, fire with Z or Space or the left mouse button, and hold X or the right mouse button to grab, buy and drop units."></canvas></div>
+    <div class="controls">
+      <div class="keys" aria-label="Keyboard and mouse">
+        <span class="label">Keyboard</span>
+        <span class="key"><kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd>&nbsp;or&nbsp;<kbd>WASD</kbd>&nbsp;fly</span>
+        <span class="key"><kbd>Z</kbd>&nbsp;/&nbsp;<kbd>Space</kbd>&nbsp;fire (hold)</span>
+        <span class="key"><kbd>Click</kbd>&nbsp;fire at the pointer</span>
+        <span class="key"><kbd>X</kbd>&nbsp;/&nbsp;<kbd>Right-click</kbd>&nbsp;GRAB: tap, or hold and point</span>
+        <span class="key"><kbd>P</kbd>&nbsp;pause</span>
+        <span class="key"><kbd>M</kbd>&nbsp;sound</span>
+      </div>
+      <div class="keys" aria-label="Controller">
+        <span class="label">Controller</span>
+        <span class="key"><kbd>L stick</kbd>&nbsp;/&nbsp;<kbd>D-pad</kbd>&nbsp;fly</span>
+        <span class="key"><kbd>A</kbd>&nbsp;/&nbsp;<kbd>RT</kbd>&nbsp;fire</span>
+        <span class="key"><kbd>R stick</kbd>&nbsp;aim and fire</span>
+        <span class="key"><kbd>B</kbd>&nbsp;/&nbsp;<kbd>X</kbd>&nbsp;/&nbsp;<kbd>RB</kbd>&nbsp;GRAB</span>
+        <span class="key"><kbd>Start</kbd>&nbsp;pause</span>
+        <span class="key"><kbd>Y</kbd>&nbsp;sound</span>
+        <span class="pad-status" id="pad-status" role="status">No controller yet. Press any button on it.</span>
+      </div>
+      <div class="keys" aria-label="Touch">
+        <span class="label">Touch</span>
+        <span class="key">Left thumb: a stick appears where you touch. Fire is automatic.</span>
+        <span class="key">Right thumb: GRAB. Tap it, or hold and slide toward a choice.</span>
+        <span class="seg" role="group" aria-label="Touch controls"><button type="button" id="touch-off" data-touch="off" aria-pressed="true">Hide</button><button type="button" id="touch-on" data-touch="on" aria-pressed="false">Show</button></span>
+      </div>
+      <div class="keys" aria-label="Preview">
+        <span class="label">Terrain</span>
+        <span class="seg" role="group" aria-label="Terrain"><button type="button" data-floor="grass" aria-pressed="true">Grassland</button><button type="button" data-floor="desert" aria-pressed="false">Desert</button><button type="button" data-floor="snow" aria-pressed="false">Snow</button></span>
+      </div>
+    </div>
+    <div class="screen-notes">
+      <div><span class="label">Top bar</span><span>Credits and income, score and HI, your HQ and theirs (bars with a round and a square cap), the ceasefire clock, outposts held, your gunship's armour and its fuel. Then pause and sound.</span></div>
+      <div><span class="label">Whose is it?</span><span>Told by shape, never colour. Your units stand in a round white ring. Enemy units stand on a square dark plate, carry a black diamond overhead, and are drawn darker. On the map, yours are white and theirs are black.</span></div>
+      <div><span class="label">The GRAB wheel</span><span>Hold GRAB and time slows to a third. Four choices appear round your gunship: point at one and let go. A quick tap skips the wheel and does the usual thing.</span></div>
+      <div><span class="label">Warned first</span><span>Tanks flash white before they fire. A SAM site shows a ring and a ! before it launches. Off-screen, a chevron at the edge points at the enemy gunship and at anything attacking your HQ.</span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="philo-h">
+    <div class="section-head"><h2 id="philo-h">Philosophy card</h2></div>
+    <div class="philo">
+      <div><strong>A beginner</strong><span>Taps GRAB at the HQ for a rifle squad, flies it to an outpost and taps again. It walks in and takes the outpost. Then shoots anything under a black diamond.</span></div>
+      <div><strong>An expert</strong><span>Holds and flicks orders, drops infantry deep behind the lines, lifts a tank from a quiet outpost to a busy one, and shoots the Viper down while it's carrying.</span></div>
+      <div><strong>Risk and reward</strong><span>Carrying slows you and makes you a target. The deeper the drop, the more the outpost is worth (up to &times;3), and the likelier you'll be hit. Destroyed units drop supply crates, and the first gunship over one takes it, so you have to beat the Viper into the fight.</span></div>
+      <div><strong>What it forgives</strong><span>No fuel or ammo for ground units, and orders are free. An empty tank never crashes you; you limp home on reserve. You're back 3 s after going down, the wheel slows time, and the ceasefire ends every battle within 6 minutes.</span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="craft-h">
+    <div class="section-head">
+      <h2 id="craft-h">The two gunships</h2>
+      <p class="muted">Both are drawn from the side and mirrored to face the way they fly. If a pick faces the wrong way in the mockup, use its <em>Faces</em> switch, which goes into your picks.</p>
+    </div>
+    <div class="grid" id="craft-grid"></div>
+  </section>
+
+  <section class="section" aria-labelledby="troop-h">
+    <div class="section-head">
+      <h2 id="troop-h">The units</h2>
+      <p class="muted">Four units, bought with credits and carried one at a time. Both sides field the same four. The enemy's stand on a square plate under a black diamond.</p>
+    </div>
+    <div class="grid" id="troop-grid"></div>
+  </section>
+
+  <section class="section" aria-labelledby="place-h">
+    <div class="section-head">
+      <h2 id="place-h">The map</h2>
+      <p class="muted">Bases, outposts, supply crates and the cover that gets in the way. Bases, outposts and cover are drawn at twice size so they read as landmarks.</p>
+    </div>
+    <div class="grid" id="place-grid"></div>
+  </section>
+
+  <section class="section" aria-labelledby="orders-h">
+    <div class="section-head">
+      <h2 id="orders-h">Orders</h2>
+      <p class="muted">When you drop a unit, the wheel offers four orders. Each order has its own glyph, drawn over your units whenever your gunship is near. Orders are free, and a unit keeps its order until it's destroyed or you lift it again.</p>
+    </div>
+    <div class="orders">
+      <div><span class="glyph" aria-hidden="true">&#9650;</span><strong>PUSH</strong><span class="dir">Point up</span><span>March on the nearest enemy outpost, then on their HQ, fighting all the way. Tanks start with it.</span></div>
+      <div><span class="glyph" aria-hidden="true">&#9670;</span><strong>TAKE</strong><span class="dir">Point left</span><span>Go to the nearest outpost that isn't yours. Infantry capture it and dig in; anything else guards it. Infantry start with it.</span></div>
+      <div><span class="glyph" aria-hidden="true">&#9675;</span><strong>PATROL</strong><span class="dir">Point right</span><span>Circle the nearest friendly outpost and chase anything that comes close. Scout cars start with it.</span></div>
+      <div><span class="glyph" aria-hidden="true">&#9632;</span><strong>HOLD</strong><span class="dir">Point down</span><span>Stay right here and fight anything in range. SAM sites start with it.</span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="rules-h">
+    <div class="section-head"><h2 id="rules-h">How an operation plays</h2></div>
+    <div class="rules">
+      <div><strong>Four operations</strong><span>The Valley, Dust Bowl, Frostline, Iron Gate. Each is a new map with seven outposts and a smarter enemy commander who earns a little more each time. Win one and the next begins, with your score carried over.</span></div>
+      <div><strong>Win or lose</strong><span>Destroy the enemy HQ to win. If yours falls, you lose. At the ceasefire (6:00 on the clock), whoever holds more outposts wins; if outposts are level, the stronger HQ wins.</span></div>
+      <div><strong>Credits</strong><span>Every second: 2 for your HQ and 1 per outpost. Every destroyed unit drops a supply crate worth 5&ndash;20, and either gunship can take it. Infantry cost 10, scout cars 20, SAM sites 25, tanks 40.</span></div>
+      <div><strong>Buying</strong><span>Hover over your HQ or an outpost you hold. Tap GRAB to buy the same unit as last time, or hold GRAB and point to choose: up infantry, right scout car, down tank, left SAM site.</span></div>
+      <div><strong>Carrying</strong><span>One unit at a time, on the winch. The heavier it is, the slower you fly: a tank nearly halves your speed. Tap GRAB over one of your units to lift it again, then drop it somewhere else with a new order.</span></div>
+      <div><strong>Taking outposts</strong><span>Only infantry can take an outpost. One squad in an outpost with no enemy close fills the flag in 3 s; two fill it in half the time. An enemy outpost drains to neutral first, then fills.</span></div>
+      <div><strong>Your gunship</strong><span>Its cannon hits ground and air. Five hits and it goes down, and you're back at your HQ in 3 s. Fuel lasts about 75 s; hover over your HQ or an outpost to refuel and repair a hit every 1.5 s.</span></div>
+      <div><strong>Score</strong><span>Infantry 50, scout cars 100, SAM sites 150, tanks 250, the Viper 500 (1,000 if it's carrying). Outposts 300, &times;2 past the middle, &times;3 near their HQ. Winning an operation adds 5,000, 1,000 per outpost and 5 per second left. HI keeps your best run.</span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="sound-h">
+    <div class="section-head">
+      <h2 id="sound-h">Sound and music</h2>
+      <p class="muted">Combined-arms war to 16-bit-style FM rock, played live in the browser. Every note is composed fresh in code.</p>
+    </div>
+    <div class="snd">
+      <ul>
+        <li><strong>The band:</strong> punchy FM slap bass, a crunchy FM lead guitar, power-chord stabs and a rock kit, in E minor at 144 BPM.</li>
+        <li><strong>It follows the fight:</strong> drums and bass always play. Power chords come in when the enemy is near your gunship, and the lead takes over in a real firefight. When your HQ is under attack, a two-note alarm joins on every beat.</li>
+        <li><strong>A theme per operation:</strong> each map has its own riff and tempo (The Valley 144, up to Iron Gate at 156), plus a title theme and stingers for an outpost taken, an operation won, an HQ lost and a new high score.</li>
+        <li><strong>Every action has a sound:</strong> cannon fire, the winch clunk, a tick for each wheel choice, a ratchet as you buy, a thud on landing, a rising whoosh from SAM launches, and a clang on every hit. Outpost captures play a rising arpeggio in key.</li>
+        <li><strong>Mix:</strong> warnings and hits sit above the music. <kbd>M</kbd> or the speaker mutes everything.</li>
+      </ul>
+      <div class="controls">
+        <div class="pads"><button type="button" class="big" id="play-theme" aria-pressed="false">Play the battle theme</button></div>
+        <div class="pads" aria-label="Sound effects">
+          <button type="button" data-sfx="cork">Cannon</button>
+          <button type="button" data-sfx="grab">Winch</button>
+          <button type="button" data-sfx="tick">Wheel</button>
+          <button type="button" data-sfx="buy">Buy</button>
+          <button type="button" data-sfx="drop">Drop</button>
+          <button type="button" data-sfx="capture">Outpost taken</button>
+          <button type="button" data-sfx="sam">SAM launch</button>
+          <button type="button" data-sfx="tank">Tank fires</button>
+          <button type="button" data-sfx="hit">Hit</button>
+          <button type="button" data-sfx="boom">Gunship down</button>
+          <button type="button" data-sfx="coin">Crate</button>
+          <button type="button" data-sfx="win">Operation won</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="lineage-h">
+    <div class="section-head">
+      <h2 id="lineage-h">From the 1989 original</h2>
+      <p class="muted">Warlift borrows the mechanics of Technosoft's <em>Herzog Zwei</em>. The name, factions, characters, maps, art and music are new.</p>
+    </div>
+    <div class="lineage">
+      <div><span class="label">Kept</span><ul>
+        <li>You command from inside an aircraft that also fights</li>
+        <li>Buy units at bases, airlift them and give orders as you drop them</li>
+        <li>Neutral outposts that only infantry can capture, each adding income</li>
+        <li>Rival commander with the same aircraft and the same rules</li>
+        <li>Lift your own units again to move them</li>
+        <li>Refuel and repair at your own bases</li>
+      </ul></div>
+      <div><span class="label">Changed</span><ul>
+        <li>A gunship instead of a transforming mech</li>
+        <li>No order costs, no fuel or ammo for ground units, no supply trucks</li>
+        <li>One button and a slow-motion wheel instead of menus</li>
+        <li>An empty tank limps you home instead of crashing you</li>
+        <li>Short battles that end at a ceasefire, in four operations with a score</li>
+        <li>Four clear unit types instead of eight</li>
+      </ul></div>
+      <div><span class="label">Added</span><ul>
+        <li>Deep-drop bonus: outposts near their HQ score up to &times;3</li>
+        <li>Supply crates from destroyed units, a race between the two gunships</li>
+        <li>Intercept: shoot the Viper while it carries for double</li>
+        <li>Warnings before harm, and edge chevrons for threats</li>
+        <li>Music that follows the fight</li>
+        <li>Controller and touch from day one</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Sprites: <a href="https://huggingface.co/spaces/cfahlgren1/pixel-search" target="_blank" rel="noopener">Pixel Search</a> catalog of <a href="https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m" target="_blank" rel="noopener">Angais/pixel-art-atlas-1.4m</a>, CC0, AI-generated. Numbers under each sprite are its catalog id.</span>
+    <span>Fonts: Black Ops One, Pixelify Sans and Rubik (SIL OFL). Inspired by Herzog Zwei (Technosoft, 1989); not affiliated with or endorsed by its rights holders.</span>
+  </footer>
+</div>
+
+<script>
+const SPRITES = {"gunship":[{"id":596404,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA7ElEQVR42mNgAAImJu7/IMxAAoCrBzGaJq4GY2INAanz7XGCqAcRjs7h/318EuGGEHIRSE470uw/iitgGGRQYlI9imHomq3zTf6rG+titwSmCeQqZK/BMMhmZWvv/7IyJvi9jKwJZBi6q3BqhkkW9lj/1wpMgDsVlxcxNBsZB/+vneeIgcFOV3dAMQjFABBHzyrx/+LTj/97lyz9LyiiDsbdTfpgzeiBRpRmZAPwBhrM6UWLzqJoBoUDLNQJhjiyRhAGaYT5G+Z3glEG02RYaA93MgyDXIgz4YAkYQrQNSDLEXQBNoNJzaUkawYAueDjt/pGsEEAAAAASUVORK5CYII="},{"id":596396,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArElEQVR42mNgYGD4TwSGAUw5JQXD/4QwTDEOOcIuEBSVRjEIh+swwP+Q6PT/ppYB/xs65/zfsOcUGBPSBNcMshWGQQbBsJd/DF7bwRIgG5ExzHZ0jG4I2J/BGa1gGmY7umHIeP+pm/9RNCNjdANgbHSaKgbgdSYhjBHixPidKANAOLOsnSBGiT5kzaAERAhjSwv/icUwSzBSH0gQRBNIsmA1+oYOeF1AMLmDMACblGIk2bxhGAAAAABJRU5ErkJggg=="},{"id":596416,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAs0lEQVR42mNgGASA/b+7bxoK9vCJ+A8Sh2HscmiGoOOS2qn/myau/m9pH/IfUx5ZDx6XKakY41DE/j8ppw+/SxycY+EYUyFWAyCaQM5Gx6Hx5SheAGlGMwCiuX/Otv+CAkpgDNKIzAZpAIUHMoYawA5WhKwZmwGgGMAemEDG9NXHUDRjMwB7WEANgEUZPoxwAY4oQw51bJhAnKNGoYGhy3/sfAKJBoRBTsXnFbzeIA5TGQAAijD8tcJ9y+0AAAAASUVORK5CYII="},{"id":596393,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA7ElEQVR42mNggAJmZqH/pGIGZM2OzuH/3X3TwDQ2NoyPzMYwBBuWElUi7AJsAKZIScEQv2JskmCNRRb/Y0/6wjFOW/X0nDCcppqr8z96p9N/66m2YOy2yRXMhxmEYgDMBpACZKySYAymRbT8wdi67wwYz3r6EdUQkG0gDHIySIN8hDncBSBDYAbAsPOCW6iGyHgY/YdhkEaQa2C2YzMAZgjcOzB/IxuC7AUQH5sBIDmMdAAzBBRwIK8ghwfMYGTDMQIUZghMM0ghTDE6H0RjjVZkl+DDBBMXLAXiStYENWMzACQGS3hE5QNiMhEA5ik1BqrYNWsAAAAASUVORK5CYII="},{"id":596391,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArklEQVR42mNgoAZgZuL7j4wJyaOoAXH0zAPgWF3TFoxFuEXBfBiNjjEMwYZBmnHJEeUtKQlNnIrxGgSScI5b898xfyMYoysGsW0iujENQA8PGAYZBsLIXsAwAMTJXnzjv7RWJIpCmCEg7+AMSJhmQRF7MMZmgLyCCYo4PHxgivBphrkAPRxQDMCHQZrxxQg8yvBhgnGPK/EQrRkUSCAM0gBjo/PxGoQryZKUfMkBADC81KYv1qiAAAAAAElFTkSuQmCC"},{"id":596428,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqklEQVR42mNgoA5g/48Nu/um/cclh6IZpBAbFuATAWMhQfn/trYRKHIYhmDDIM1EuAC3t0wNXfEoxmkQwnYYxlTI/l9JwRCbAez/a7o3o/gXxkZ2vpyMOjaD2f8XNG4ABxiy30GKQVhL3R7FVWgGQDTDQhzdNlQb0QMYykHXiNsAjECEGABTiAtjD0wk09D9h8e/xCVnRBoglB6gmmFhAFKMCxM0hDCmAQAAQG3Lv6vGiG8AAAAASUVORK5CYII="},{"id":596442,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4klEQVR42mNgoA5g/4+JCcnD1bD/19Y0wcDICrHJI9TgsUFKQuU/AdvxewvVJbi8jcOv/qHpYBwTk4zuXLC6ktqp6Aaw/2+bvu3/vov3/jd0LMeKYYaDNKMZAHSuYfJ/eUWb/1npNf+ltSLBkvGpFf/5eaXBNAjr20b+17VwALvIPzAc1QAj+yKwYpBBIBrdABBfT00DJWagBrCjOBOkAdkATM0YgcgOdhZIIS8rM1wDsmb8sYHkJJDNTp6hYAyKARDfzEiDmLjHTCjItmJGIwFDYF4CYZBLkL1DQeYiWjNpAAAqYu1qzoWB7QAAAABJRU5ErkJggg=="},{"id":596415,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuUlEQVR42mNgGBSAhVngPzImRg1cHYhR2rAcjPPLZoExNsXGlqFgXNO9GUUdVtNhikGKYGxshmJ1LbKktJ0uhkIQ23aP93+ZTEf8Blit8AIrknSyxLAVpwEwSRgGGYLMh2GQZgwDQJzOMw//W2Su/i/EqwzGqjoO/5WbPMFsEA3CyC7CqxmXATj9ja4ZpgEZw2zH0Kw61QMFo2uCYZy2IytCxyB5V6cUnCkUZzJFTlREGYJsGCniFAMAzYnkyNLoBdoAAAAASUVORK5CYII="}],"rival":[{"id":596409,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA9klEQVR42mNgIB38h2LSNSbl9P1PK5kIptEN+Y8LOzjH/nd0Dvpf1L7wv5qyCVzcP7wWbgjYVHQM0giipSTV0Q0F6wEZCjcAF0bTjOJaZAOw+tc3OB/sV5BT0Z3uHxiPbDimZhsrx/8GunpgjSAsyC8NNhBmGIiPKzb+p9Wv/h9duBAFgwwE2QjSiKQZ0+bQuI7/S/a+BCtmY+UGYxAb2QCc/gZJgjTDbMFmAN5AAzlV3zYSxQCQRmI0wwMOhEHRA8KgQAQZBNOM1/mwEIXZjqwRHn3AqANhrCEPiy5sCQkUfSBMKBOhJNPohEpwnBOjkZCBBDUCADbQ6AY1IGgaAAAAAElFTkSuQmCC"},{"id":596422,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsElEQVR42mNgGASA47+IiPZ/OXkdFAwSg2F0ORgG6WWAEJgYpMA3OB9JITaMx1UwQ3ArxioOEczr2oqBURVz/LdxikA3gON/w6R9/02d0v/z8Mr/hylCxsjORzMAVTMo4FAVYRqGYQBMM8x2bAagxwo8FkCSMM3oBiBjmMtAGKEOSNxXkieIewVFMAISJQBBCvBhAvHOgJKg1DVt/2Pn49EMC5johEqcmKjUhx/TAAAAuafnXSa/0tcAAAAASUVORK5CYII="},{"id":596430,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuklEQVR42mNgoA7g+E86RtKcldUOxnnl/WBsYur7X13HEswG0YEB2RgYwxBsGGQQCS7B9JaigiYORTjlECbz8fHDMTabsRjAAfYvsRhhMJLmtMI5/3mEVOA2gPCvq8lwNrKrkAyAKEbWDBP7dSriPwiA6GeOaijeQfICJLSRNaO4AKj5S5gZupORwgvFNFQDQBpBBqPajifKcGECmhGGoAcSWmARlx9weYdgqoPFL0gxMo2MCRpCTroHAPR98mQYF5asAAAAAElFTkSuQmCC"},{"id":596429,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAzElEQVR42mNgGASA/T8IV1S2g3FWXhUYI6uITMj8j4xherAaBMPtbRPAGGQouhyqejwu09A2wqEInxzUZCEBETjGtA2nAez/951+/d/ULPK/jKQyWBEMoxqE1QCIZh19DwxFyAYhYyQDMDVjMwDdFVADcNuA3QtYAg05wHBhglH2+1TQ/yfuBmCFoACEORHBxqP5z+uy/99rD/7/c9wRrNjK2gOMQWECw3gMYf+ffiAUbMBDJ6v/2FIlARdANDg1XiFGIX5DerrmkmwAAEzgzOBcPf9bAAAAAElFTkSuQmCC"},{"id":596443,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAv0lEQVR42mNgGBSAiZHrPzImSR4kIC1t+F9FweS/rL45mAaJGWlqgjGIDRJDl8drAwgL8omBMTY5ZD04vQRyFQhjUwji61o4YHeJuYPLf0tPLzgWYucA08guABmMYQCIExLWjKIQ5GffSBOwV0AGaxq5wl0Gcx1OzcjOhLGRvQQ3AEREJjRiaDYz0oDHArJmZBejBAgMwzSDMEwTuma8oY4N49WMKy0gpwFJcRXCLkDGoNDGholyCa6USbRmUgEAmfK3NGvi348AAAAASUVORK5CYII="},{"id":596398,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArklEQVR42mNgGAUMrMz8/831bf8rKeui4L4pmzHErCx8/oPUw/ThNRRZMTZ5HX2P/1gl9p1+DcdHL3/6P3nOYbBByNjSvwTTAJDEkr0v4YqUdN3/V1dPAOPwzHn/TZ3S4Rgk/2OOAcKF6JphBjilzQdrBrGR5WCGwDXXdG/GcGJc2UoUzeiuRTEA5B8QBimGsWEYb2ijm4ruEi11e+I15+T3wnF+2SwUTLQrhiYAAJp8oW/6LZsGAAAAAElFTkSuQmCC"},{"id":596421,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABKElEQVR42mNggID/WDAy+I9PzX8lZa3/PkHJYOzpEfo/Nb/uPxcHD5gNokHyMGxraQ0Wj0+tQDUEG5YUl/qPx3ZsLkV1tqV9CC5F/zOstXEaAJYAOTUiIgbsXCwG/Z+0cD1WA/7Xt0/9v2DDThS8Yc8pZA1gdmF5G4YBYJu6Zqz7r2vhAA48UTHN/+39c+A0KOBAFoDYINehBKK6jiWKZpAYNgNAbBA20zdANSA6sxFsCEgzDIMUggyFGYCkCSwGMwAswcUthqLZzcAIrBmEcfgZYTvIdBAGKQThAlcrMA0TByUsdCejBB7INpAmEAbFL8hWkEaQt0ByIK8RTDTIyRWkAYZhfkZmY9WMFjAYfJABIBfhTX0wDItKUGoEaULSiNcbhLIvVgAAkQ0rITTHONEAAAAASUVORK5CYII="},{"id":596408,"subject":"helicopter","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6klEQVR42mNgIB/8R+f8J0WzkZctXM//7gkL/8+Yt/U/kkGEDPyv7OKKMACEjY0c/vsEJYMxyDAcBsIxsgsYcCkSlFYAG+zgHAs2OCI2D0yDXEzIlWBJw4BgDEMtYyPAzgcZjsuA/64FRWDsX9sCpuV09cCGgdjyVnb4NQc07wNjAX5VMIYZBrIVZBBezXKavv+Tug/8l1V1xzAApBnEx6kZpgGkGd0AkPMvXb6J388wDeg2wwDeEIcFEDKGAZDNCgr6BFPqf3QA0gjzMyjgQGmBYLyjY5ABppYB/8nIKwxgGwnZSkx2JagZAFsf9A+qh2JUAAAAAElFTkSuQmCC"}],"infantry":[{"id":274632,"subject":"commando","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABBklEQVR42mNgwA/+Y8FEg//d6Tb/Q4xV/08vdgHTEqIKJBnyX1NPGgXru2oQbcj/5g5/FCzKywPH2AzA5tf/CpLiYAxifzvY+X96tAPYAFNuORQD/ufk98KxnW0gHIPkfp2c9t/W0hpswLIAf6yB+V9V1QiOQTaC/AnzK8jWo911/8OCQsF8ryxLMMYwBISvNIaDbQRhbF5qCDEFx4ihhhTOgAQbAsKw6HMINgRjWFTCML6YAEuCbAFFm72uPNwwEBsWuERFJTYMMgzkIpISFLLT8aUFnMkZFmjSSlJwTHJqBNkOigVQOEQn2BI0AGwzSDGMRjYQlC8IGgByNgzDAhBmGHIsAACg2vabYOdFPQAAAABJRU5ErkJggg=="},{"id":1149476,"subject":"soldier","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxUlEQVR42mNgwAlY/qNikgDL/+AOExRMgiEs/w19FP5bhimjGADiE2EIy39RAYn/oqrCODEBQ1jAijbHOv/nZhMC0yAMMhRME2MACH872Ak2AEQjs4kMBxawbTDNMAwSIyoMQAEmrSf/Hz0a1WykCcUGy3/vAk2wIpBfYTQyGxQ7eAyB2ALCsKhETwcgl8HkccYALKRBipExujzB5AtOD0iYhGQN8QooPJAxyEtERyPImcgxQWQqREvOSM5G5ROZobBjTAAAM43Oltz9UHwAAAAASUVORK5CYII="},{"id":1149489,"subject":"soldier","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA8klEQVR42mNgwA3+o2GSwH+DIB0UTIohYA3JrUH/9V014AbIa0kRZQhYIbJGUgz4LyYpihcTMgQsaSoq9F+ai+//8bwQMB+dJhSoYAMul/v//3pi/n9xcSMUGiQPk8NlCFiixFATrAgZO8mIg+X2JTj+/7ytFasB/+3KbP67NluCaZBLkDEsgHEFKDz0YTTIIBgGGcjFzQHGoMDEavuD3jy432CGJOpJ/3+21ArMxqURxQCY3zQEhMF+BsXGgmx1MBvmDQZCaR9kE8hGkLNhGOQNYpMzSsJBNpSQFxhgTvfRkgNjJMVgr2ARJ5h9/xMQBwMAmCj0WSIpnKQAAAAASUVORK5CYII="},{"id":1149530,"subject":"soldier","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA1klEQVR42mNgwA/+QzHJAKzR0tnkv5iY7H9SDfqv7KT2P3d5I5iGYSSDSNcMM4AYQzA0kmLAf/scH4IYnyFgCZCCXan+/3k4JcA0MpuYAP2/Odb5/49zK8CaQDQyu9vUgnAY8LCz/3+2LA+uGYbv9CUTFZ3/tSPNwIbAnA/3BlAMJGeUYo47DECS/JJCYBqkARnDNErryeM2ACYJokEakDEoKkFy8kLCuA2ASYJcgZ4OQGJIYfAfX8aBJxp0TGx+ACsGRR3MQBCbaAMYGXn+gzCaYpxOBwBIlOPEaaUkYAAAAABJRU5ErkJggg=="},{"id":274642,"subject":"commando","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA30lEQVR42mNgwA3+Y8FEg/+aetL/fSNN/kcn2IJpEJ8UQ/7L8ouANcEwyBCSDBASEEHBehZKeF2Bzb9gjTU+Qf/f7p37P0wTj2YZUdX/lpZhKBgkvjnWGawZhGGuwGYI3EaQv2EatKRQvQALUBsPLdwuARkAshWE7XXlwRoUpCEBCMIgF4D4+AITbiPIBTCNsGiEyRGKDZRARMYgQ0mKSltZURTsrSZGtAFg/yYUuIFpkO0gNgiTZABMM4gPCjxQDBCbIsFORgqw/8heIhiIoOjEEtpgMZAc0bGAbgA2cQCjBcjeQfTsCQAAAABJRU5ErkJggg=="},{"id":274647,"subject":"commando","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABLUlEQVR42mNgwAGYGLn/o2MGQoqR+fbxVv8Le6z/z5qWAsc4DQFJqGva/oexBWWk/utZKP03DzL/75VliYKxGgIzAOYSkAEwLK0mD8dEGQDSBHK+DI/Ef15Wwf9PstzBGMQGGYLTABD2jSwB0zCND2tC//86OQ2M384swB2YMBcYmbjCDQG5RN9V439ktR4Yg1yF1wCQrQpyumCDvHRUUQwBYRB/SZn1/80FppiGoMe3uaTM//5oQwyxDGdNsAE4DbHXlQdjEDvCSgVsIwzDDAK5DmQQ3sAEYQ0BYbAhIAyyHSYO8qaWijb+RAVzCSgqQZqRXYY3WYMk8tx0/s/MNQVjkCtAGCSG7BW8eQLkR5AGkEZk74D8DRInaAAs2aJnLpDfQZioXIktd+LyPwAyJvqbh8q3YQAAAABJRU5ErkJggg=="},{"id":274662,"subject":"commando","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA5ElEQVR42mNgwA3+o2GSwH9NPen/US32cEyKIf8l5YQxDCBkCLLEf10+kf8pUsIo2MdYBacB/y/f+4ws+f9EZe5/Nlbu/9/3LfkvwisJpq0VlXEbsGDFnv/unslwA0CaEjXk/5cHGcOxPI8oUQbAMcgQcTFVOCYUG//NTN3hikCBiB6Nhj4KeAMSbCMyrWehhBEDsJjBZsj/MFUpcMAhuwJkCAjDXAQyHGQITleAQhpmCIgGaYC5CIRBsQHCxKQHXCmRqBQJ9z/MK6QmZ+RYgLsGn99RNKPFOwNymiDKABx+xel/ALXY0lWPcGO4AAAAAElFTkSuQmCC"},{"id":274677,"subject":"commando","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxklEQVR42mNgwAnY/6NikgD7/+gEWxRMgiHs/y2dTeDYKcIdzibSEPb/UtKaGFhNXo14A8z0DcCKz4cYgzGyGFEGqKvp/f92sBOBN1aAxYgIUPb/ycFucBthGOZ/AgEK0QxSgPAvAoPEQIb5eFlhMwCiAKYRRKNHI7IclhiBSICiDF0hCCOLIatBMUCQXxosAaJhfGSMrAZHlKL6NystBAVjhgsRyRhmG8gAIpMzIrSRbYSJEZGY2HH4ESEOCw8SszD7f1xyAAOg3SR3FYIxAAAAAElFTkSuQmCC"}],"recon":[{"id":33353,"subject":"armored car","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+0lEQVR42mNgIA78h2KywP/mDv//JobyZBnyv7gi8L++qwYYi0mKEm0ITOF/X2ft//y8YiQZ8L92fg7Y2cg4MtPov72uPBjjNcTGQwtsIzL2yrIE0yCNoLDA5xKwTRpq0igYZABIEwiDLMBlAIazYRjkbIdgQzBG0oxiwH93U0mwTcgYFIAwm2EYpNbF2QvuJbBmT4/Q/z93hIOdC5IA0SC+kYIUsm1gA/xD08FqkNMF2ERYdMECEeQikJyWijZcE4yPYQBMEBTXINtBNEhcXlIJrhlmAHLswA3AIgj3K8y/IIOR5TACEYsg2AUgjGYAaXkBm5NJNgRfdgYAxQLhiQXKCiEAAAAASUVORK5CYII="},{"id":33315,"subject":"armored car","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAzklEQVR42mNgIAz+I2GSwf/mDn8wdgg2JMuQ/0ICvP8jM43+K0iKk2zAf2srpf82HlpgDDKIFEP+187PwcAgbxDjFbhCZAxzhYmhPGEDsGFkA0A0LkPACmE2IjuZGAMw/JxQ4AY2AKYJhkFi6AEKVoyMYRphWFdFGKwZ5BL0xPXfN9IErAjmZJiNIHGYrchOd3WLRDUApgCkGdkwZJtgmkWEVf4ryOmiOh/ZFhgGievpOWHYhitvgE0GYWQFIJuQDCA616EYiu5ckjMTIc0AePjX579pmuAAAAAASUVORK5CYII="},{"id":33329,"subject":"armored car","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAx0lEQVR42mNgwA3+I2GSwf/IlkQwDi4JJt8QGRllMDbysiXfEH4eYTDW0DYi2RCw80G2CwookRQe/1s3taPg3OWNYIOI9cp/M7dasK0wDHMFjI3PEAzNIOwU4Y5iAC5DwH4GYVgUwqIRZABMIyxm0AMVw98wjKwJ3WUwA+A2o2NkzciGoKfS/3++zvr/fZ79fz0LMzD+830lmA9SDNKEnKhAbG1tB1Tnw/yHjrFoABuKbgADTAKL87BpwBmN2CRw2khSksanGQDdEuTQnV1gkQAAAABJRU5ErkJggg=="},{"id":33340,"subject":"armored car","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+UlEQVR42mNgwA3+Y8FEg//+8ir/L3joo9AkG4KOSTHkf3OHPwr2jTT5L68oBsaEDPnv5myEgTX1pP+LcPD9t7ZSwmsAWHFI+6n/vhkrwBpgmGgDlFWtMTSjG6AsKoLVkP/u1qpwJyOzYQaAxGAYPSz+JxS4YQRcTBgk4ECGwAIxEOgCEA0yFGYAio0ghSAMYoMUggwB2Q7CsFgAaTa2DEUY8OtaHdyZyIq/nSj7b2IoD5ZD1izAJ4tqAMj2o+nWKIF2pswaHGAwDUhOBvNBgQ03ACQAshU93kE2guRsXHPQQx01AEGKQBhb8sVhAM50jyGO7lxyAF7NAObr84/Yqp6GAAAAAElFTkSuQmCC"},{"id":33347,"subject":"armored car","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA1ElEQVR42mNgIA78R8Ikg/8JBW5grKknTbIh/4srAv87BBuCNYsIiZFkAFgjCEvKCZOuGaQJhkGaYZgYQ+B+RsZ6FkpwjM+Q/yW1U/8XNG5AsRWkCUTLafrC+bgM+Z+U04eiGVkDOh9riK87kILidBsPLXA4IHsBW3hg+BmkEaYY2QAQGz1h/f++LxYsAYs2mEJ0b8CcbmsbgWoAyDbfSBMwhmlekOOIYhOyszEMwOZHkLiUpDq6YrAYCKMHIlgQKWCwGYCesXDmOBRDsdlGUmYipBkAcqfacibDE70AAAAASUVORK5CYII="},{"id":33354,"subject":"armored car","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA9klEQVR42mNgIA78h2KywP/myd3/44qSyDLkf2Vv9f+stJD/WiraJBvwPzrBFgUrKSgQbcj/qRvmo2Bjax2wAcQY8j+7dsZ/YX5RFOweXw2m7YAG4TMALOnjZQU2BIaRDdBTlPuPK1bgzl29Yi6cDTIMhEE2gwwAqXPx8Iez4ZqDfQ3AURVdWArGAYkh/6XFFMAY5G+Y00GaQTGCbMD/iIgUsCJkP4M0gDTDnAtj6+mbQ7wCpOEGmFnagRWA4ru4IhBMw0Ibzblwi1AMgAmCogokYYzbuSiuhBuARfA/zGXotiHLY8ssyIJYnUtSUsbmXJINIZSVAZTU5FrXR/RZAAAAAElFTkSuQmCC"},{"id":34751,"subject":"army truck","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABG0lEQVR42mNgwA7+48AEwX8VE4X/9vFWODEhg/7blCz437bp8n/Xuk3/heRFwHwYllaTx20ISDGyAXpx7WAD1J2z4BhkgJCgBMwQ7AaAaLwYYQCGIXj9DsIgA0A0KJwmeWuiGAJRADQdAwM1WVspgeVhYQAyIFVPA27A/21Rhv+/762E+xEZgzSA5FYH6fz3UJUDawKpw7AdZgM2A0BY3xVu438uDp7/xkYOCBfAAgibv0EaQQaBNKkrG4AxyCIUA6ysPVD8DMIgRTAXgdQY6ZuD2TCNMHEGGEdGRhlsEIyPjJHVODoHwQ2EGwByFkgSWTGSDf9hamCGYHUBmiB6QgGHAbIlKLEAkgD5F2QLjsyC4QJ82ZeBiCwOBwCE1B885YSQOQAAAABJRU5ErkJggg=="},{"id":34769,"subject":"army truck","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABIklEQVR42mNgwA/+QzFZ4P8dc63/T9wN/pNqEFixnoUSCk5uDfqfWWpB0LD/tRu8sWLfSJP/yjqKYHbPnnishvy38dD6LyQAwSAN6GxuLj6wa2CGohsCtgGXAdJiFnADvAs0wRjZADAna7EDVueDNIHkQAaALAnuMME0AOZHZOyVZfnfxEEObitInbSSFFgMhGEG/C/ssf7/tcgQrhGkCMYGiYNiAMSGuQA9JsCCoABEdwHIYJBNyJrMTJ3gGO4CkMkgAZAhsAAC+ROmEV0TiEaOhf+62mZgQZBByM4HyYFiAVkTiAapBwUq3ACYISADkPwHxsoK2nB5kAEgGsZHMUBURAbZAHj4wMRABoFsRdL4H1uu+48rb4AsQLaV5JyJywIAsc8bfurubckAAAAASUVORK5CYII="}],"tank":[{"id":34562,"subject":"army tank","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA/ElEQVR42mNgGArgPxImT7Oto9d/fl4xkg36n1Dg9n/DwsL/s6algLFDsOF/Hy8rrIb8R8e183P+RyfY/tdQkwYbBKJBBujoq2IY8F9KQgnsRJgNIAxigzTBXGJtpQQWx2YAVhcgY5BhIANAFuEyAMNAkGJkDHIhDOMyAG4jyMmgMADZ3NzhD+aDwgPkChC2s9bBDAeQ/8QkRf8XVwTCwwPEB4mDXABig8RBNMxVMEP+x0Vl/YcZAsMgvrqaHjgNEAgjhv/GRpZgDijUQYEECyiYwSCbQYYh0yguQA8kWEDBFIP8DFID8hYyHzkccDoRPTbQ/U9KRvqPLWMBAOa62vWNPzrvAAAAAElFTkSuQmCC"},{"id":34522,"subject":"army tank","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAr0lEQVR42mNgGCKA+T8Ek6wBgm08tP7r6KviMgRVMQgXVwRiYN9IE1yGMIMlEgrcULCoiDiY5uMUhGvGaQAMgzSBNMAUgmhkzXi8gWoYyBBcGNW7aBpBtqH7Hdl2dAw1hBnub1Bog7wBC3UQDZNDdgVIDZIrmP/LK4phDUiYOMw2OWlNuEYUF8AksDkRZhtywMLCCSkcmP9raJihSUAwSBwmh24IgQSFO6GRmKxpDAC14cfxV2NWNQAAAABJRU5ErkJggg=="},{"id":34529,"subject":"army tank","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA3ElEQVR42qVSPQvCMBTs+HZFsBTxcynipKAguIi4SHXs5uJecHF38V8/vYRnkzSmWgvXNPTucpckiqyHWKPRQ9zpx3x/ZM0NgPU+/T/Fudg5Jj9V0ybX24lFOJoOeLYcfmtSimByyOdqX/BdmgbEIEMkJkB22SoUm3GdCSkxgBpSR8QCjwG9+7Zb3Vo4m0rKFdEBrAiSdAekAupg7lQhK54ZGceJUeb456lClXhp0rOIpqBa5fVarI6cxBM1ioEPwoVYuJHf9TOEYyXABP2QInxR9LF6uO5K4Vtq8p4mjeqYKZxJwgAAAABJRU5ErkJggg=="},{"id":34535,"subject":"army tank","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6klEQVR42tVTPQvCMBDtmE2yNouDHwVd1Lq04lJRKBYXcVJwUCku/gQRf/jJO03TaqPWzcCD5Hrv3eVd4zh/sgQZVCYIavh1hkWgmAyczildrikNwi4dD0ve7zaxTUSQP0xosZ/QPA4YSdShWdgkWVNMQgznr7vwWopcV5GUkkkgfxAoiqGyDRZDTXAa9fneALxYr3yuDj/QVR4PkTsJQBKqYI92tXGIgYA4/AGQmwk8d5A3FMAZ8bKJsYDXDmg82mYG2qBUjyemczMBtKg/llcxQC4KvpioXYZQ+ahMITONyv+7oB/exft1A/Ymz92CKGxbAAAAAElFTkSuQmCC"},{"id":34540,"subject":"army tank","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAp0lEQVR42mNgGAW4wH8kjE8NdonmDn84RjMMjhMK3LBa8N9QQ+q/e6AqHIMMsbZS+u8baYKCRYXUsRugpCTzX89CCYxBBoBoXK7A8LMAjyRWDLINhBXk1bBrBkmCnA7CIOfCMMh2EF0ToYMSLkhhgxHiODHIJciGoxgAcpqMoADY/+rignAa5AKQOCwcQC6EeQmrNzytDMEKYDSMjR5GuNLAfxLwIAIABLGhHzzGLQ0AAAAASUVORK5CYII="},{"id":34557,"subject":"army tank","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAs0lEQVR42mNgGN6An0P4P5BCxkQDuCZx60g4xmcIik3u3cfB2CJz9X/bon3/HWuPgA1Qd87Cash/aS2IJDrm55EHy4EMwmcAhgtAGmEYhwGYroD5U1bVHawJGYPE0DGyIXC/iohZgGlkjCwmJKSPgmGGwJ0LYqOHA7o8Kws3HMMNsLQPAWMQG2QjMgaJGRkHw+VBGmWlVVEMgLsCpBA9QJEDFiQPsx1JLfaYwBLShOQHCAAARGy/yDJi8xkAAAAASUVORK5CYII="},{"id":34569,"subject":"army tank","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABDklEQVR42p2TywtBQRTGbUa2LlEe3VDIszxyJTYeSUlSSixsWSkbexv/9eGb6XBcjy5Tv5qZe853XnN9Pk9LkeGvpWi3blLFSf8qwlEV1SZdili2d4HtYUTny0xzPM012Ofq5W8ij4gwBEi71ynRZtnQGUz7xU+lKLILMZquGveoMOZ7COSz8e8CAFE4ajSRIimMO+ChmUaIgQA3EaKMS+RRP9KU9eMMEWmTSZbkVEzE4WhFbWdA4aClU0bdmIY7I9gA8bgUjRd7DfZwYnCGMH+vVVsk+3UXQEo8Y24W0I/o5sRIR9FMEwVg726UTF862lbouQfSSMLiHAA9evOsFb3yOlIQ8If++TPfiZt1BWV29iPF24TCAAAAAElFTkSuQmCC"},{"id":34601,"subject":"army tank","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA7ElEQVR42mNgwAvY/kMwWYDtf0KBGxiTaQjMdpJdgdAUnWALxiQYxPa/dn4OGIOcrqyjCMb59Rn/3ZyNwDQBQ9j+23ho/ZeUE/6vZ6EEpkEYJCbAJwumiTKgNNMTbADM2SBXgMTxGIDwo4ykFhiDbETGIENANJbwYPvvG2kCxzBbQGxQWMD8DzME5hIk16BGF0wC5Pf6rBAMr2CJXrb/nr65YGxi7AkWBIUBLAphGGYQSA1MPdwAkMkwf4P4IBqkARkjy6nJq4HVY7hAT9uKoAEgNRguQA5tTD+iYky1UFNhGH9CwamW2IyDqQ4ALZrxmFlvvyIAAAAASUVORK5CYII="}],"aa":[{"id":787514,"subject":"missile turret","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA7ElEQVR42mNgwA/+48BEgf9pJRP/S0lrgrGoiAwYg9iEDAErcHUJ/W9qGfC/bfq2/9EJlf+NTFzBGCQmr2CCYgiK80C2xmd2/mdj5QYrhGmuFlf478zF/19d0xbsEhQDQApBGCQJwzBxmAHP1VX/NwkIgQ3BMAAZw/yKbgAI75eSw+oCFP/DbEc3ANl1eA1A9wooMGGuQsb4YuI/kRh3NILiOjg0Ce53WDoAxQwxCQkcjbD4h8U7sQZgxAaan/H7HWQrDINsR45CWOjjCkCws0EYFOog/yOHAUwjzAvYDMGIPvQAJGQAKdGHohkA9uP/iKAFa0IAAAAASUVORK5CYII="},{"id":787525,"subject":"missile turret","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABGUlEQVR42mNgIA38R8Ikg//mMXr/FTwV/kuryZNsyP/k1qD/0Tud/ntXGoMNERdSJckQsCaQZoMgnf9KyloEDfiPjmHOx6UZRXFMTPL/7gkL/6/beuR/VlYJmA8SB2nEqtnSwuW/o13o/4jYvP+eHqFgW0AGFCXG/n9mafZ/sajC/+DgGJwxgOFcLX17sAEgTbV2Wv8DpMX+Z3ob/7dTJ+BvF2cvsAtAzgQ5HeQikGEgF4IM0eTkJRjycFfA/Ivmb+KjDWQ7CINsJznOQYEIw1hcgV/zghV7/nc0N4OjsLSsHh4WdryC/80lxQmHAUjTOTXV/03VFeAABeF8e02wAcS4Apwe4hXEwBpA0QjCIJtBMUC0NwhgFAAA13XVOnRm3g4AAAAASUVORK5CYII="},{"id":787529,"subject":"missile turret","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABVUlEQVR42mNggAOO/whMMuD4n19Q+H/Dnkv/4xNL0AwhaDDHfzcDzf/BwTH/a2sbwTjQxxOuCWTojlN3/7t4+OMyiOO/jKDAf0sdVbDGiIgYMBskDtJU3TT9/6SZK/7LS6uADQe5FKshfJyyYEV6ahpgNrIBNlaOYI0lGqJAF536n53bgN0QdIxsgLeE0P8CPye4F0FiWA0BSYACsr5/ERyDxCTZ2cCuA7nC2dLsv6iQOm5XgLyAjkHiIENcpeTgfLzRKq9gAsbK6g5gDQgbiUorEP+DnAoKMJgXiExkEBtAUQsKuBhJPrg3cPgbVTMozmEYFAMgDEpkoJDPK+//by4pjssQiGZQPMfEJINTIEgDyCvg9MHD/d/K1OJ/qbHif00jV+wxAIo+WLyD/A7CIL9b8HGBNYIMgQUuVgNAJoMwyABYwIE0Z0lLw2MDOVpxBiBxGAIA1KMYEIDVmIkAAAAASUVORK5CYII="},{"id":787535,"subject":"missile turret","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA9UlEQVR42mNgwAuY/6NikgDz/+az7v99W7T+60Yp/xcRUiTFEOb/gbONwRhkgIarPOkGWCSpgjUb+ij8lzKVJd0AkCYYFlYi2QUQQ0CaQJibQ5w025GxlYXPf8zYwDAMIbFs/dn/8+bvh+PVmy/9d/dMxsBIhkBsic5shGNDPTuwAhAN4isp6P1XEJD5f1VB6X+2gCR6eED8ClIMwzA/IxuwWFThf4eoBDxcUAzAhZENmC4mBXYFFgNQwwLZKzAMMgDkKhAmIjqZ4QqRoxERlQSjk/l/ftkscOiD6NDIov+uLqFg7xCZmBCxgqyRxASFO2DRVQIAzIXcaG70ZQEAAAAASUVORK5CYII="},{"id":787546,"subject":"missile turret","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABD0lEQVR42mNgoA5g/4/A+OSwqmH/b2UZCMYpGU0YikFim7Ze/x+fWAJmg2g0Q9j/iwgpggW1NU3+C/CJgBXBMEiTq0vofyMT1//P1VX/T5GRA7ORDGH/Ly+tgmIAiAZhkDjMgIty8mCcyMOLbgAufyK8ADLgvpL8/2w+QbBrsRiAGiYgBSCXIBvgy80P10zQAB+fRHi4gMIBpokIzRADYGEAcwkyJqAZf3gQpRnkfJCfYa6AYZCXYN7CYRD7//CInP9d/eswEg6IBhkMwiDD8BoAUgCiYYmmWkgMzAbRIBfgCQeI80EBB7IVlGhA8W7LwQVmg2g5WX1CAQmJAZABIA0wf8PYIAPIjgVWViGsmgEhd/ru/Yj1FQAAAABJRU5ErkJggg=="},{"id":787547,"subject":"missile turret","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+0lEQVR42mNgIA38R8Ikg/8tVyL/B842/q8WrESyIXDNqrk6/zVc5f+LCSqTZAhcM8h2eRNJDAPQ/YbBB2mSdpABYykpaVTNKkqG/4sKKv/PXboZLNHvpvH/XLMbmEY2DGQrNqeDDbCxcvyfmlEJZoepSv2f6a/8X56d8//hQiM4xhcLKKYjGwByBTaM1RCwX4Ga4nUk4AaAaBjWF+IDy4Ewrhj4byMuBsfoBsAMAWF8UQj3p4esKAYmNiWCwwEWLrhCH68LQLbB/FtoLAP2EjG2g/0JSgMgDPP3qih1MAa5CoTx+t9FSfW/o6YuGINshfkd2UsEXUEEhgMAIerlPn68NTsAAAAASUVORK5CYII="},{"id":787551,"subject":"missile turret","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABE0lEQVR42mNggID/SBgb+I9PzX8jC6//jg5+/8sa5mJT9H/15kv/+6Zs/h8aX/6fn1cUw5D/YiJqYAwzBIRBfJjmnPxesBxILJtP8P9DdxdMQ2AGgRTCFMMMMzW1gRt4TUn2/9O8jP+9giLYDUE2rLp6Ath7MM2HJCXhmmFiWAMLpAlkM8jpsnKGcENBTp8jJQf3Mq5Ahxvi5p8AxjBDYBrxacYauFiikaBmsAEgbyCHAQMJAByA5t5pYANINQSuCTkAiXU6OOGAMCjVwcIBlAqjMxvBAUrIELDmGp8glPQA0rxcQfq/p7gEXgPA8Q5LtiC+uqYtmAbxQSkQlICQvIXb78iBhhz3IM34DGDAEd94AxIACBD8c/vOjysAAAAASUVORK5CYII="},{"id":787552,"subject":"missile turret","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABPklEQVR42mNggID/UEwW+K+kYvzf0j7kf9v0bdgM+o8Foyrg5ZIGG+LsFfM/u3YGiuJlO8/+n7vyEJgNssDK2gPDELABMKylb/8/rWQimPYIzgIb+NZIA6zp9063/78fp/w/H2KM3SUww0CaQTTIAJBhZXyCYLkfk93/fy0yBBuyLMAfuyEgr8BcAzMAFD73NVTg3gIZ9DZWA7sBIE0gHBpfDmeDDEB2BUhzqZgkzphDCRMYBomni4j/n6kvhVcz3BBRMU1wrIAwzFv4ohIjMEHRNWHxLrBXQM4HGUhMYgPHOwyDAhBkO3LA4jMErgmEozMbwRgkvlhSApwWQC7BZQhcM0ghSCMoLcC8AxJfLysNDkRYIGOkRpjNIL8jG2BlagHmhwuLgTWCwgKnK2D+BWGY7SANyJhQLPwnEsMBADjZH1AcK2IWAAAAAElFTkSuQmCC"}],"hq":[{"id":67708,"subject":"barracks","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABC0lEQVR42p1TOwvCMBCuLiJURCh2VFpQcbF0EnwMLRYXZ8HFwU1dBWdxcPMHODl3cXLwz0W/gwtJDdIauF5e3+OaxLJytnLJFhxW0QbQYdKmCBynGIkKdu065WPcy0eCTfuRRwFlgCPfFeug9dsJFrxaQ6piM0gARlQrrtikQzNB1jI7GLtNCqyv7lPhx6FOgAEDoKhaRgYYygSOOnoJ6NyWAwq2y6qq5cW5L11IAnyuaSKel4RAj20oSUyWeY6zrBm2oIIMEihL8GeOS2CgZh8EUITK7jWjvlov+nCF/PXnmYBrQp0Yq8qaZdOx4WYxAUBMaLRsIjjNu5KAj4/Hua8sR5bgr5dX5Nm+AYhF7NNlogXUAAAAAElFTkSuQmCC"},{"id":67725,"subject":"barracks","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtElEQVR42mNgwA3+o2GSwf8g/5T/l010/v/a4ECWYWADrumo/L9jZf7fybsajEEGEmsI2AAQ/bRH9//fE95wTLIB5IYHsgGkBR4IG/oowDEptv8/saTi//RiFzBeUB4IpzNLLf6riwviNQRFM8hmLm4OMA0yICRG+X+guzxOQ1CcjAvLK4qBDQDRWA0BSeLDIBeBMC5v/O9u0v/f4KKEohiEQeIFtnJwcdoagKyQ/gaQiMEAAK3K4PzRem2RAAAAAElFTkSuQmCC"},{"id":67729,"subject":"barracks","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAk0lEQVR42mNgGLSAiYnvPzImWbOZsQkcNzZn/C/LjCBsEMw2mEaQJpBmZDZOQ0ASvNz8KBhmO8wQGBvDEJCAkrLW/6y0kP+TZ9WBMYgNMwTZJRiGwDTDNCEbAKKRXQLiYw0TEAOXAciGgNgOjnZgC1G8ATMAJAlSDAtMEB/ZOyCNMHqIG4A1GrElWfTkTFaypjkAAHH46uW+ybZkAAAAAElFTkSuQmCC"},{"id":483679,"subject":"fortress","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAzElEQVR42mNgwAuY/0MwSYD5v5qyCVjjdWPD/7PV9f4jixFlQFpKF9yADGk18gwAYVe3SDD29U3HbwA3h+B/bN5AxuiaRfnl/mM4GcSDKUaIMf+3MPfC8AYSG6IYpAjkEphiXAaAbAapQzEA5EcQDgku+A9xGkQTMgaJwTRi8RbCzzCbQTTMRpDhMENBhkDCDCVMEN6AxQAMw1wHwiB5HIGKMABkI3oMwDCyF/AaAGOjY5INgPmXKANAMUCBAYicR8gAInIo83/8GBUAAKOVDbi0JTFOAAAAAElFTkSuQmCC"},{"id":483695,"subject":"fortress","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAx0lEQVR42mNgwAk4/qNiogFEQ2hkEVyzu2cyKQZx/O+efARsAAhHRNWADVDXtCXFJRz/FWQN/kuIKsAxyd4A2c7DJQDWSNB2PT6d/yCMbgAMEzAA4meEAsxARBjAgaEOboChgQeKRpAmGBtGgwIUFDawMIIb0Nx8HMXJ2DBIM8gSkEYYRvIWB4oELgwLVCxpAuIKP99CvK4AeQuL7QgDQAkGWQMsDZBlACLxcMANQQ4DggYgFCEMwOsCdP9icwEeA7BlX0IYAgCUkRTumRB1BgAAAABJRU5ErkJggg=="},{"id":483689,"subject":"fortress","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6ElEQVR42pWTywrCQAxFSzbiVnxsVLCuRHRRFz6QCi6KLX6C//8bkZt6nT7GOh0I03SS05s7NIo6l2gZvZboerqwxvNmq8PByJ5n40koTPR+y/T1LPSRXrXIcssBCwageL9atqLHOGLSq9HTC7ER0kMSOr8zrmog5+Y7gph/2yGRxuEQebK7GAAq+A47vPAoas+MZhQChP2PJ2LXhWvj/ITSfZwx9yqAVBSg+VcQ4gVAKg7jeO4NNOHrHkDpOEykmfWrEwNgJ4C+fCCip6NzHzIBaQKaCgCpqaBpKAbMB+BtdPylomHh1htsKORdjrusYQAAAABJRU5ErkJggg=="},{"id":483699,"subject":"fortress","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABA0lEQVR42mNgQAFs/xEYmY9NDitg+1/asPy/toY1WGFoZBGcHRiQ/V9B1oCwASCF6BhkEAgTYQDEEHEx1f8CfJIYmAjNEANSMpr+O9qFwv1saOCBzwDMgANpRjYAFA6oBqDoQQ045MACsbGJgwwHeRPFAFhAIWPkAEQWwzAA5mRiMEgjDCOFCRvWUMeH0QIU4gqQV2BxryXAA1YEo2HimAEKNaCtZztcEYifYSQLpiN1RP+bSfCjBCpWA0BxD1IA8luTh/r/AnuV//aKomC2n7YE2CV4DcjJ74UbgOwCkO0gA5DzBlYDYM6HGQByAYgGuQDkEoIGoGOYAZOCdeEuwMQMDABsPiunc+LZ7gAAAABJRU5ErkJggg=="},{"id":67711,"subject":"barracks","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+0lEQVR42mNgwAPExJT+M1ACFKR1/x/TMfofruL0/4i8KhiTbEBow6L/jwzk/19e0Qlmk2xAuLDY/916enBMsgEUhwEZ2jj/w7C2puF/ZD4EE9C8OC8BjM0k+P87qir897Qy/K8gKgHG2qJC+Azh/L8qL+B/tJwIWFGam/X/5GA3MNvN2ei/noUSmA0yCIshCM2gUAfxLTW1/0PCgPO/eYweigHGSorIhkCcDbKRWAzyFj+vGMwQTjDH0sIFJwYFJogGqQMlb5DrUAzIj1IFBxgspMGa4AHGCWaDxGB8kJcoMgAUBigGgARgAQUKJFwGeFcag9WA+CgGUIIBiDTjC5ZFRa4AAAAASUVORK5CYII="}],"enemyHq":[{"id":67711,"subject":"barracks","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+0lEQVR42mNgwAPExJT+M1ACFKR1/x/TMfofruL0/4i8KhiTbEBow6L/jwzk/19e0Qlmk2xAuLDY/916enBMsgEUhwEZ2jj/w7C2puF/ZD4EE9C8OC8BjM0k+P87qir897Qy/K8gKgHG2qJC+Azh/L8qL+B/tJwIWFGam/X/5GA3MNvN2ei/noUSmA0yCIshCM2gUAfxLTW1/0PCgPO/eYweigHGSorIhkCcDbKRWAzyFj+vGMwQTjDH0sIFJwYFJogGqQMlb5DrUAzIj1IFBxgspMGa4AHGCWaDxGB8kJcoMgAUBigGgARgAQUKJFwGeFcag9WA+CgGUIIBiDTjC5ZFRa4AAAAASUVORK5CYII="},{"id":483695,"subject":"fortress","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAx0lEQVR42mNgwAk4/qNiogFEQ2hkEVyzu2cyKQZx/O+efARsAAhHRNWADVDXtCXFJRz/FWQN/kuIKsAxyd4A2c7DJQDWSNB2PT6d/yCMbgAMEzAA4meEAsxARBjAgaEOboChgQeKRpAmGBtGgwIUFDawMIIb0Nx8HMXJ2DBIM8gSkEYYRvIWB4oELgwLVCxpAuIKP99CvK4AeQuL7QgDQAkGWQMsDZBlACLxcMANQQ4DggYgFCEMwOsCdP9icwEeA7BlX0IYAgCUkRTumRB1BgAAAABJRU5ErkJggg=="},{"id":483679,"subject":"fortress","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAzElEQVR42mNgwAuY/0MwSYD5v5qyCVjjdWPD/7PV9f4jixFlQFpKF9yADGk18gwAYVe3SDD29U3HbwA3h+B/bN5AxuiaRfnl/mM4GcSDKUaIMf+3MPfC8AYSG6IYpAjkEphiXAaAbAapQzEA5EcQDgku+A9xGkQTMgaJwTRi8RbCzzCbQTTMRpDhMENBhkDCDCVMEN6AxQAMw1wHwiB5HIGKMABkI3oMwDCyF/AaAGOjY5INgPmXKANAMUCBAYicR8gAInIo83/8GBUAAKOVDbi0JTFOAAAAAElFTkSuQmCC"},{"id":483689,"subject":"fortress","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6ElEQVR42pWTywrCQAxFSzbiVnxsVLCuRHRRFz6QCi6KLX6C//8bkZt6nT7GOh0I03SS05s7NIo6l2gZvZboerqwxvNmq8PByJ5n40koTPR+y/T1LPSRXrXIcssBCwageL9atqLHOGLSq9HTC7ER0kMSOr8zrmog5+Y7gph/2yGRxuEQebK7GAAq+A47vPAoas+MZhQChP2PJ2LXhWvj/ITSfZwx9yqAVBSg+VcQ4gVAKg7jeO4NNOHrHkDpOEykmfWrEwNgJ4C+fCCip6NzHzIBaQKaCgCpqaBpKAbMB+BtdPylomHh1htsKORdjrusYQAAAABJRU5ErkJggg=="},{"id":483699,"subject":"fortress","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABA0lEQVR42mNgQAFs/xEYmY9NDitg+1/asPy/toY1WGFoZBGcHRiQ/V9B1oCwASCF6BhkEAgTYQDEEHEx1f8CfJIYmAjNEANSMpr+O9qFwv1saOCBzwDMgANpRjYAFA6oBqDoQQ045MACsbGJgwwHeRPFAFhAIWPkAEQWwzAA5mRiMEgjDCOFCRvWUMeH0QIU4gqQV2BxryXAA1YEo2HimAEKNaCtZztcEYifYSQLpiN1RP+bSfCjBCpWA0BxD1IA8luTh/r/AnuV//aKomC2n7YE2CV4DcjJ74UbgOwCkO0gA5DzBlYDYM6HGQByAYgGuQDkEoIGoGOYAZOCdeEuwMQMDABsPiunc+LZ7gAAAABJRU5ErkJggg=="},{"id":67708,"subject":"barracks","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABC0lEQVR42p1TOwvCMBCuLiJURCh2VFpQcbF0EnwMLRYXZ8HFwU1dBWdxcPMHODl3cXLwz0W/gwtJDdIauF5e3+OaxLJytnLJFhxW0QbQYdKmCBynGIkKdu065WPcy0eCTfuRRwFlgCPfFeug9dsJFrxaQ6piM0gARlQrrtikQzNB1jI7GLtNCqyv7lPhx6FOgAEDoKhaRgYYygSOOnoJ6NyWAwq2y6qq5cW5L11IAnyuaSKel4RAj20oSUyWeY6zrBm2oIIMEihL8GeOS2CgZh8EUITK7jWjvlov+nCF/PXnmYBrQp0Yq8qaZdOx4WYxAUBMaLRsIjjNu5KAj4/Hua8sR5bgr5dX5Nm+AYhF7NNlogXUAAAAAElFTkSuQmCC"},{"id":67725,"subject":"barracks","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtElEQVR42mNgwA3+o2GSwf8g/5T/l010/v/a4ECWYWADrumo/L9jZf7fybsajEEGEmsI2AAQ/bRH9//fE95wTLIB5IYHsgGkBR4IG/oowDEptv8/saTi//RiFzBeUB4IpzNLLf6riwviNQRFM8hmLm4OMA0yICRG+X+guzxOQ1CcjAvLK4qBDQDRWA0BSeLDIBeBMC5v/O9u0v/f4KKEohiEQeIFtnJwcdoagKyQ/gaQiMEAAK3K4PzRem2RAAAAAElFTkSuQmCC"},{"id":67729,"subject":"barracks","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAk0lEQVR42mNgGLSAiYnvPzImWbOZsQkcNzZn/C/LjCBsEMw2mEaQJpBmZDZOQ0ASvNz8KBhmO8wQGBvDEJCAkrLW/6y0kP+TZ9WBMYgNMwTZJRiGwDTDNCEbAKKRXQLiYw0TEAOXAciGgNgOjnZgC1G8ATMAJAlSDAtMEB/ZOyCNMHqIG4A1GrElWfTkTFaypjkAAHH46uW+ybZkAAAAAElFTkSuQmCC"}],"outpost":[{"id":1355569,"subject":"watchtower","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwUlEQVR42mNgQAIsTLz/icEM2ABIwiMyiSiM1xAZSa3/yDQIy6pZoIgx4AIgSUtT+//INDIbZhBtDTixpAIDLygP/B9dWPrf08qQsAEghdhwXFHSfyVdd/wGwAwBORUbJqgZX3Rqa1gTbwDIzzC8ocb7f2+QDXHOxxcORPt/w+RaeKiDNIESz4Icx/+WElrERSPIAJit4rySYAxiExWQIMkpLfngQMNmAMgVePMBSKG1RyzYABCNzQU4w4LYrIyepQEGrPvrQhyYlAAAAABJRU5ErkJggg=="},{"id":982217,"subject":"radar dish","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsklEQVR42mNgwA/+o2GiAVjDmfPXUDCxhoAVH9u76X/n5OUYmJAhYM3YNMKwlYUPTkMIasZnAFGaU/Pr/uvpOWEYQJTm0PhysGZ5BRPSDQBpBmkE0SQ7H1kzNtvxGoBDM6YB69auAQcQSCGMxqZ5xuR+sDxWQ7DZDooymGZf77D/6zftxWkA2BBQKCNjmJNBbGQDcIUFRubxtPQEY5BGGCZkAIpheQ3dKBiL60jKytgwAwCRenRS9CdFOgAAAABJRU5ErkJggg=="},{"id":982218,"subject":"radar dish","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAu0lEQVR42mNgIAg4/6NiogFEw7EzN/9PmLIYjok0BKIRXTMI2zr6EzKEE6tGIg3ArzkkOv2/pLgKLgM4cWoE4dSMyv/6htb4bcdnAMjpZNtOQDNuA0DOhmkm2QCQRpCfQRr5eaUJRx1IAzJGtlU74jAxCQg9yUKw05r4/5LpZqQn4359hf/fp1n/fxct+n+RrBwpeYHz/5/XZWD8+4odGIMMepaqimQQPs03w8EaYPhthgJcM1EGEIcRAAC/XytRSfsfgwAAAABJRU5ErkJggg=="},{"id":982215,"subject":"radar dish","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA1UlEQVR42mNgwAOYGPn+I2MGUgBIg0Xm6v+O+RvhNNGGwDTHnvQFY/kI8/8iYhb/Xes2ETYEXbNSkcV/IRtT4gzApzmged9/Zb043Abg0wwSx2sATLPL5kC4n2GaQYEXu/Tmf02LrP9yct64DQApBGmCYXTNBJ1vGbMErAmGQQEGwsia8RoAsg2mCeRfkEZkZ4MMJRgDIJvQMUgcr//xJV0YBrmOoAtwGZa54QbYW7ruTcQbAtMIwqDABWkGeQdkgJCAFuGwADkZhmEZCd0ggoYQwjC1ABW5+b6IraiKAAAAAElFTkSuQmCC"},{"id":1355545,"subject":"watchtower","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABD0lEQVR42o3TTUvEMBAG4J5yk10vVi/bCoppu1jx41Bb3cvWhYW9LAuyN8WLeOrRP+DvHnkTpp2SkrYwFNLMk8wkDYLBR9FwjD524tff3sTu+EjfZUabeEHRyekYpOijeTOR15oOD9eUVGmbLMOLnF9kztZ5rPvmKcEHRJfVOPD7/tILlAIAyZOAYnWg8iZq3wzM5vEUwCKYPBSc/LnOXaSpn4mB5L6mTJftGzuQDXSA2/CMJLD9Kcw9wJGiBHyXAO6GPU4BdGoHIHm7tIA8/9c4dUt4Cq9aAIky+oAiD6DMTrS+M1vG6gDQfdxKRgA6gFVtA3kiIAYwxn3gxXpHx0nougTwX3AJPO4FpoRs6D9PBescYd4DIgAAAABJRU5ErkJggg=="},{"id":1355549,"subject":"watchtower","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABFElEQVR42mNgwAs4/rtIiP4H0QzkAY7/n60NwZhMQzj+RylI/7+loQk1hAgNxGEcmmtKsv8X9lj/l9eS+p8S6wXmg7CdsRFYTENTA4xxGAIxXU7KAEyLCKig8Il2hYqYIliBiZwmhgHqaqaEApPjf3dDCdj5IK+AcFGc/3+HYMP/cmJCxBmQFmAHNsDBSO1/ZKbR/4ToSLBGGCYiOiHOhmGQl2DhgVdzsK/Bf5gBiS76YFyUGAs2wMZDi7Bm30gTuAGwqAQ5H8TWFuYn7HRQIEXqa/+HGQDSDMMgOYgFHMSlRpAmEA0KSJgBBL2BCAeO/55WhnADYOkClgIh6QIHMNSQAiuC0SCDYGyQK0A0yCUQ10AAAAu/yYfnyhSGAAAAAElFTkSuQmCC"},{"id":1052812,"subject":"sandbag wall","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABGklEQVR42pWTsWoCQRCGD1NYXaIgEoIIOVAw6CEkgajRUgxBSZFGCJba2tjYpk6Z58gjbvgGZjO3q0EPfvZ2Z/7vZnf2kiR4Lkqps0rOeTD8fK69vjaL0yGhWQHvg64Lq4qgLHzvlqLn2Z0Y0bhR8bD9x1TWdF6AMJn2O5L02q67VuPazZcPUUXEgG7fBjEA02X5yvVrNRmbvVwgiKpWL48S0w8c3AYJCkNArKrpjcAjABO+YiEkWmFm/T67jQ+SibZMAYyUjdSkOYX26oJt3WiY+a3kT5mzOVSjXRJICFBNRn/9t3EAjFT2L0CrOBbXyjxAFW7jEIDWFgAckoVgtgDebRyzB+hBAkHcSGTbxDv3QI0F86m/8bH4L4VkVqFuZUB5AAAAAElFTkSuQmCC"},{"id":1052814,"subject":"sandbag wall","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA9UlEQVR42mNgwAT/GXADfHIQBfGZnf9xKUwrnPMfryGlDcv/W9qH/BcTUcNQiE8OxQV4FCDL/cflP3RFKArx2f5/78wKMAYpyotwA7OrYtxQDJNXMMFq+H+HYEOwYpghyFhVRgKreKa3MdwQsCI+bTGwzTAMUgBTJG8iCRcHWZRopwnWg+IKmCAyhrkOXRxJM8QF65vTUJw3tTQSbCBIbmKqC4b3QC5BdgHYFnTMx8kJdz4Iw7yEpvk/PPrQnQgziIDzES4AORuXM2HRCtMEUm+qpoYaC+hegGnWtNH6j+5NNJcgUiEWjOFFXKkUX1b9j2YJCgAAZoslYRKhuOAAAAAASUVORK5CYII="}],"crate":[{"id":7255,"subject":"airdrop crate","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA2klEQVR42mNgwAIYGTj/Y8MMxACQwiXvn/0PXdH/XyswAYxBbGVrb8KGIGu2iE4H0zCDYDROQ9BthmmGYWWPYLChOF0CEnSZ0QBWJKBnAaZh2DwvESwGwni9AgssOUEdjABEFiMYDsg0LjGChpTUTv1PlmZkQ0TFBP63tK/7T5JmdL/r6dgRn5hACmZNS/mfWWoBpn0jTcB0sK/Bfw01abCL8BoCkrTx0AIrhNEOwYZgmpuLD2wIQQNAtoI0wGiQATDbSTIgMtOIdAOQAxGmCeYFknIkttjApQ4Azc7GooVd6xwAAAAASUVORK5CYII="},{"id":1231842,"subject":"supply crate","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6UlEQVR42mNgwAo4/mPHRAGO/3c+Hwfj/OJ6MIbxiTAEonnTqQMoGkFskBgBQ7BrJsEQDrCClftX/be0DwHTMD6yGAjjdUWakRI80ETFNMEYxkfIEQgHmEJkA4jWDMOzw/WxsvE6v2xn3n/zGD0wDbIRRCOzYXJYDOGAK4YpAuGdmfr/c6yVsMqhGcIBlgRhMQUpOPvRTCuwIdjkMAwASYIwMntlmsH/ME1prHIYBig7qf33yrKE25LcGvTfQ1Xuv6qQEJhtEKQDlwOpJWgAiO9d5QzWDGKDMNEGgGyDaULGeAzAl4XxZ20ARmVJsz+B0/UAAAAASUVORK5CYII="},{"id":1231832,"subject":"supply crate","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAApklEQVR42mNgwAkY/yMwyYDxv0OwIRyTYBBEYXJrEAomwiCIBEiRfbzVfx4uITCGaSRgEKaNMMUwg+S1pPAYBCRACtAVIStEd5GYmCxYPdwAZJtgBqEbBsIweZh6FBegOxnZIBBG1ghjYxiAyyB0zQQNQDcI2VaSDADRoAAjYAADRkzgMwAtAFETEyx68BlAIFlDJJENghmAw1YGggbBDCA7VxLKiQDouQrK0Ny3LAAAAABJRU5ErkJggg=="},{"id":1231854,"subject":"supply crate","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA5ElEQVR42mNgwAtY/0MwWYD1v7VHLBiTaAjE1oCJgSgY4RqshiEktSPNsGLshkE1T1i8C4xBku4Lg/AaouNq8D80vQaMoYaw/veNLPmvo+/xX9FSDawAZAgII9tqn+MDlhdTkPovK2cIVo9igLqO5X8uDiGwIhiGuQwUkCCNIHkQBhkAUo/iDWQFIAzig2wBGQ7SABMHqYXRKIEI8iNIE4gG2Q4SA9kCMwDZEhCNYQDI78gGwBQhu4hkA2BiJBkAoskyADkhwQyAhQuyAUTkD1Z4gCG7AEvIE84TyM4mM1eyEnQyAEl5/lMDzCOuAAAAAElFTkSuQmCC"},{"id":7243,"subject":"airdrop crate","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA70lEQVR42qWTvQrCMBSFs2QRBDuIg4qKLkoHhUJBRRd1LfQFFMTdl/C5IyflJDehrRQLh4bmnu+e/FSpxkcbr86PNnmZm+entOoAqgppfLxvpnhdzPm+N+vjpg1UTaCQ5mw3C5QMxxaSXrcxSNuP6CbN/UHPaTlN3ByE+tFkQYi29FU2tx0QOU5AIxKiDvWQA8CITowJyY7cA2kMAKDK6EyEqHVGpggA7II3Nw3ya9X2O2prAVg7zp6Tp0PqxkhFYyMAnRE5HjNyC0A5iATIHccyaMQ4MqsAUgeQXRvM4Y3knZAAb+zwT/A0/vorfxm/WfkPm8dXhcoAAAAASUVORK5CYII="},{"id":7268,"subject":"airdrop crate","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4ElEQVR42mNgwAk4/kMwyQCi0T/VBYwRBhE0DKIouTXof+38HDBu3dQOZxMwjON/XFHSfxsPrf/SavJgGhk7BBvC5YJLgsEYyRAOsE0gDFIgKCiIgSVEFcAYplnbwRqsFmoIfmeDMEyjs5/TfxUTBbBmkIFwA9AVgjCIDzMIxAdpgrkQwwCYX5GdjexfmK2wAMRrACjAQBjERhaHuYCgAegGwfggdTAaqwHYbIWxYYphrsAwwNhahygDcIQBJC3AEhByQMIMQLYZOTCxJmX0VIhsAEl5AtnPaM4lPWfi0wwAuCYnVihizEoAAAAASUVORK5CYII="},{"id":14646,"subject":"ammo crate","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+UlEQVR42mNgQAGs/4nDWAHr/xNbOv5Pawn/fydX979vpAmYDRIDsUFiixxV/4foSmIzhPX/hoWF/6cXu/wPdJcHK8xTVPzf3OH/X89C6X9Cgdv/mXqq/31kpP63Osv8N3GQQzaE9X9xReD//CjV/6ZKImCF9pJi/5U4hf8r6yiCbReSF4GLgWiQOEgMagjrfwE+SbIwigE7z84E+xkZg2xBFwNhkKvQApQVLOFd5QyWhGGQASCMLAbCIC+gBSQrOKDQFZJkQHSCLTxw8GGQGoIuwKWZJC/g0kyUAbicTrIByHxQ6sNrALIN2EKeQBggDCEG482RpGZnAP66Tfx0a5p7AAAAAElFTkSuQmCC"},{"id":7234,"subject":"airdrop crate","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABB0lEQVR42mNgwALYWYX/Y8MMxACQwu1vPvzPPHAbTM998PR/3IKTYEzQEGTNs55+BGsGsUGaHfM3EjYEJFl3+vX/zA03wAaANMMMMEhdADaEoAG6Bv5gRSCNML+DDATR8oo2hL0xbemB/8gGIbMtLcP+ExWIIEPQDfCIaCctJmAuQWYzkAJAGhasPA13CUka0f1OdGICKfjxfOr/zze7/ivxCv6X5BIF05ZCwv+/7wv4/7zPlnA0Pmsz+f91gwfYoF9H08EYxL9TpvM/X1uSOANAikGaQBhkK4g/10mWOANAGnrdpMCakDUSbcCJRGWwAY0GEmC8yl35f7KWFNgAEE1UQOLD6OoBmr4D7ufUimQAAAAASUVORK5CYII="}],"trees":[{"id":915801,"subject":"pine tree","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABEElEQVR42p2TMWvCUBCAM7RDoaCDKHFwaFAytGqDaKZCdVIQBFHQDiIILk7SwclF/4i74Ozcv1Doz7nyPTmMqDHxwfFC7r7v3YUXywpZz7Yjjw9Jse5ZgPXtSAr91/gShV/mvmSG5fiC1GdJ3pYVsadVI0h6hegSCgGRKMxz5O8BRDEQMPGUsKN1QQGFSFQEjIz9Zhck9eRLAuKqQGEgHUGhYIQKgm2GCW6OodFz01LMpCX4LtZlQvDuZqODq7+ZrH8HMtx8GGjRcMXPHTrwJjUZ75rSKTrnsm67bJLfPy2zB2FG0DH4LxBxxcd+/ijCSuJrXzcCgttI+0gAgaghnIZ3KlAJp5JQiQYjAVKjodw/OMfQxnQuk4QAAAAASUVORK5CYII="},{"id":915817,"subject":"pine tree","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA1klEQVR42mNgwANYWIT+gzADOQCk0WK5/X8RR33SDYFpBmHVXJ3/YsbGxBuCrhmGhVU0CBsCUqBebYehmShDQBIwhSB/o7NhmnEaAhIEKeYSkvsv5QbRAOKDMEwT3liBSYIUgwwBYXTNIDZWF8D8DnM2yAUgDDNILUwHjjEMgfkdZBtIE7IhyBqRNaMYguw0mJNhce+hCrEdJo6uGcUVyJKwwAQZgK4RQzNyOKArqnJT+W8jLo0SfUTFBAxPCZEDG0JQIy7DWn2Vwd4gK0eCNPUFaRM0AACMGtoOq46XsQAAAABJRU5ErkJggg=="},{"id":915825,"subject":"pine tree","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAr0lEQVR42mNgwAvY/kMwWYDtf9HpZMoNsGi0IccQtv9lO/PAmkFYxFGfFEPY/ocu9sYwgEhD2P7H70iFa4RhXjVNsAH8EpqEDGH7r5VlDlYM0ijnbQPXCMN4DIBoBimCaULXTMAQiAHIGOZ3dAOxGIBwOsi/6AZgcw2aIWxgjSAMU4wccER6gw2nYiLDADnts/03FpOFY2RxIhMU2/82Tw0wRhhAYlKm0ABU7+AzAABvH7mJINyeUAAAAABJRU5ErkJggg=="},{"id":915826,"subject":"pine tree","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA2klEQVR42mNgwAOYGfn/gzADOQCkMf50/n/vKmfyDFF2NiLfAJCGsp15YM0gLKyiQbwhIIX2OT5w22FYysqEsCEgBQETA/8HrS5C0QzDIG/hNQQkCVIEczaIFhRRh9PakWa4DYBpBmGQYsNCezgbZgBMHqshMANgGmE0zBCYASAawwBk20FYNcEehY9uEEqAghggAZgCEA3yK7KTYWyQOpghKC4BMdCdic5Gx1i9gUsxQc3omQeENUTk/htLy//PcTQEs5HliEqNHd56/2dFmKMYQFJeANlOjAEAsyrZwMnbEmoAAAAASUVORK5CYII="},{"id":915811,"subject":"pine tree","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA0klEQVR42mNgwAGYmXj/wzADqQCkaflRp//9q93+q4XpkGYQTDMMO093BWNlZyPChoAUJM9wQ9GIjPEaApIAORebRmQM8xKGZrsyG7gCv9lO/zOcNeGaZvprweXwGgBTANIMMwDEBxkAkwNhFK/AnE4sFjM2hmOwISACJoCsCFkxukacBpCKUbyBTYEurwwY49WMHJAwSUFRabCCQmOZ/w5Siv+RkzXeVImuaGW4EdgQsvMDyIBqBxXyDABpBNkOwr4KcqQZAlJsLS0Jx6CAxGUAAIrx/pv8Yru1AAAAAElFTkSuQmCC"},{"id":835077,"subject":"oak tree","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+ElEQVR42mNgwAEYGdj+o2MGYgBMceten/+1u+3/R1br/bdIUv0vbyJJ2BCQgrJlJnCN6BhmCFaDQILYNMBoEBZWkoezUQwBcUC2wmyGKUJ2OrIFhj4KCEPQbYZJ6EkIomj2LtAEYzUbabhr4AZgkwAZANMcYygFloOJgdSgGICs0V5R9H+xqwaYBvH9tCX+N3ppY9eMHnUwSZDiLj+IISAar2ZciQfk7KlRBmAa2TtEJSiQIpBmkAtAXoAZwEAsgBkAs5EsA0BOJ8sAkEJQwIGcnuGsCY4RkAFEGQJSAIoykGbkAAQZQjAsYJph8Y8c+jC2EDc3hiEAZlzzK5RBgfsAAAAASUVORK5CYII="},{"id":835105,"subject":"oak tree","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA7klEQVR42mNgwAnY/6NikgD7/x1PEuA4eqcTsQZBFCFrhOGgTQH/ZTyM8BmC0Fhy2Ot/9i5XuGbdOhOwZhDmV1XEZghE87YXFWANyLa7LXH6L2SnAsYwMbUwHXRD2FGcC8MqCcb/BXRVUTSDXINmAKrtMEXIBoCcDRLD4RVU20GmgxSAaBAGKQThHBs1FM0oBoBsgmmGOc9LTRmu0E5B63+eG8IwDANAmkCGgDCI3xBiCsawaAXZjkMzIhBRJYDhUu2MYRCBlImqIEJdHW4IGUkZGjsDaABCs5GC1P+eEGNSDIFoBkUbcniAohKbIQCpRhnG2AR0JAAAAABJRU5ErkJggg=="},{"id":915792,"subject":"pine tree","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABH0lEQVR42mNgwANYWYT+gzADOQCkEQTW33n1n2zNILDnyWvSXIFsMwh0L78Gpok2BKZZVFX4/4xDz8A0yBCQGEFDQApACnlkxMEaQTTIEE5+yf8S2i5gNlGGGPoogDHIAIskVbBhRMUISAHIFhiQsVL8r6kn/b9ixil4mOA0BDnkQYaANIFsts43AdMgb4DCAmusgARAEjCNIJtBGiZvuw6mQa4AGQQLC6yuAAmCFPHLq4IVWChJgGk9cTEwDdaso4k/HGABBcLSvIL/Ey1U/wcoi/1HFicpQXV6qqAYAAP33339T7IBl748B8cECBeWt/1XV7PEbggo4ECBCfI7zAA98wCwJhj28IlANeA/GoAZAsJwA4GGwDBIM0gMpBcAPBQwsAmhmFQAAAAASUVORK5CYII="}],"rocks":[{"id":1015005,"subject":"rock cluster","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA/klEQVR42mNgwAs4/kMwWYDj/6ZFk8CYDEMgmssyI/47m+qSZwBMs6igzP+qvERSDeEAa9LXUPzfVpFDqisgAQcyAISTg93AriDSAITfQbZnpYWAaYQBeA3h+L9oQQtYE8zfIKfLK4rBNSvKK+MzhAOsGRZwII3+tuZw20GGwyzAYQjHfzMjDbiTQQaA+DADQBpB4YHDFQgbQApAIQ/CIDbMMJABMAPRDIFohsX7kgk1YEUwxSA5kBjIOyDXxfh4obgMnmh8vKzAgjAapBikGZYOQGLIBqMYANIE8zuMBmGQwbAohXkFJoeWNjj+o2OYU5ENRE0PBBMWpqHYNAEABpXxh/5NoHQAAAAASUVORK5CYII="},{"id":1014986,"subject":"rock cluster","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA7UlEQVR42pVToQ7CMBRsQBMU4MAxjwBFMkVwCAyGIAiWfQAkmCEwBIHD4giKL+DLSq7JNa9deFmbXJp1d/eu723GKKvZaFnCpC6IroedR5IJyPeysN/Pyz5vR7tfzew4G9QzoZg4F9v6BiCADCEqY6c463UdVBMaSEixasDoi+kkMJBinlVMcMCGATBBZVn9tFm6afBa3oTjgvD9uLgdjVvPcy+GIZsqUzmTeN4Q56NhEF1eq9KPuHEgk4BEAOLHV/prQBLHSXGn3Q+SBY3EAytIAyaigTpOHIBEQCijy3fqt0DIaqyY9GdKgSb6Ac16HzvhZz0qAAAAAElFTkSuQmCC"},{"id":1015006,"subject":"rock cluster","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABQElEQVR42pWTTUsCcRDGF+wqsl0i7GDSEiwqHYwIJTqVCh0TBfWSHSTIS3TJYx1CCIO6eOgknfwAfbuJ38As/2UXXxaG/b/M85uZZ9XzVjw7maxYeNs+iH5/vqPYCkLy33Ku8TzqyGPnSm7brc0gJC1mE41hv6Xvi1pJCvt76wEkfLzcy9v4ToP1dS0Q3/cVkD84Xg3h8qZb1XapSvthcBQBeK8FICCY+6Rc0bWJ2QNOhbiu0zqi81KgbSPGCzr6eh3L5OkhDnFn77WruibJKpuhnDMi4AQAIZcIAZmYigBcczmPGcqC+QggiJmdc74CfjC73SFOACxIAGQJCOuNUMW7uUIkjgBmns3pwghEdAPAFcaqMzceHBbPxICf71MZNE8TQPul8kVSR2DfvQyFoDp7gBQx0/GFTjb+c1nraXf/R0UZZERejzEAAAAASUVORK5CYII="},{"id":1015019,"subject":"rock cluster","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABIElEQVR42mNgwAk4/2NiogHn/ydHZ6LgS2tqiDWE8//yaOv/ewo9/99dWwzGIM0gfKg9iJAhEJtBCnNN1eEYZmC1g8p/GxlZfIZw/r88Nfr/iwPd/29sbQfTIMNAmkCaQdhLUQqXARDN92eGg22DYZAL1IUkiDNgerQD3LnoBoBcAcIgNhYDOMHOBdkAUoBsQJKOElgMhEHegmEkQzhRJEAYpBgWgCA2KAZA4rDYgLkMaggn3DZQgJ1YUgHGMNeAXAATg6mDeQfDAJghU/z04U4HhYmBqBRKNGI14HhVAJgGaYBpBvFhsQIyBIcBkHCARRMIgwyA2QoyoM1JAx6VWDQjYsJOQQuMYYph3oIZgEczZg4EGQCLCViAkpgricvOAMDkY5Ws8K0cAAAAAElFTkSuQmCC"},{"id":1015026,"subject":"rock cluster","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+klEQVR42mNgwAs4/iMwyYDj/9YtW+CYREMgmqvyEsF48ZTO//GhAcQagmozCDsYqf3XU5T7Ly8kTIwhHP/bKnL+dzeUgDFIM0gjDBMwABJgwR4ucAyzGWQYyCt4wgPhdJAGmAHImkEYxPa0MkQ3hOP/6hVzwU4HYZACZGeDDILJmanLY/MKqrNhGpFdBAoL5PBAMoADI8RhmmG2IhsK8kJWdCiyIYhQhylENvDY/r3gtAASB4XBhPZaTANAtoI0w/wHUgSLRlACgsUESCNyzKB4A6QZZgBIE3I0wjQgq8ESlRwooY6eDohMTJCEBLMVWTOJOZPjPybGDgAkAjGgXTK44AAAAABJRU5ErkJggg=="},{"id":1015027,"subject":"rock cluster","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+0lEQVR42mNgwAnY/6NikgD7/+0bl4PxnI6K/635yaQYwg7XiIxJMIQdQ7Odhdt/O2ud/2KCyoQMYQfbBMMgzYZ6dv+drezBmgkYAAkskE0wDNIY5mEF14wwAMMQ9v/L5k0F48hAh//cHHxwQ5A1Lp7SCcZo4YEZaCAFIENAGmWk9f7DLIB5rSjO/7+qqhHMEHYMzagBhhoumPJAwsfLCkUSZCtIAbJzQWpAGN1bDMiSoECDORnmX2QvgeRATscSIwhDQBIgTTDbYa4CqUE2AC0m2MESMElkL8FcBXIBshqsUYkc37A0ANIMM4DoxARzLgwjooydtExFjCYAMaQu1pSN5YgAAAAASUVORK5CYII="},{"id":127916,"subject":"boulder","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA0klEQVR42mNgwAGYmXj/I2MGUgBIw5OH11Aw0Yagaz62dxMcEzQEpOD6heNwjKyZoCEwzSBFuAxZPKXzf1lmBKYhIAFstiHjGb3N/9sqcsAG2FpaIwwhRjNIIwh3N5SANZNkAEgTzACYZgwDQM4D+6+sBI5hYiADQNhM3wC/AdgwyFYQnRzshqIZxQB8hoAMIKgZ2RCYApAmUGjDQhxZI86kjSyJbiNM8/aNy+EYwwswCVhCwYZhXoN5CyUgYc7WUTbG6kSYGhAGqcFQR0zWxZbFAa1Bj9dQMWS8AAAAAElFTkSuQmCC"},{"id":127921,"subject":"boulder","src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABEUlEQVR42mNgwAEYGZj+I2MGYgFMAzogyiBsGpdfewLGyAYR1AzTdPn9ezB2rdv0f+/dZ2AcOuUIdkNAgiDFIEUBzftQXKHhKv+/YLohWDNWA0ACs/ddhGPvAk0UfmK3/n+DIB2wOMgwEEYxBMQB2VC2zASsGMS2LlYHYxAfhHWjlP/LWCn+FzVQAmO4ASAGTAHMJhAbZphvi9Z/I03N/0pyGhDNIkpwGmwIiABpsnQ2Advo7ecPVgzSCDMQZACyRhiGGwDSBMIgJ8LYIFfAbIcbAMX8PBLYDcCGcWlGMQCkCF0jyEvotmNoRo4FkEIzYxMUjE0zivPR0wIo8GC2kqQZ2RBk/yIbQHTORM/GhDQBAP3aY0MXfOFsAAAAAElFTkSuQmCC"}]};
+
+const CRAFT = [
+  { slot: "gunship", name: "Kestrel", chips: ["you", "5 armour", "fuel 75 s"], ghost: true, flip: true, text: "Your heavy-lift gunship. Its cannon hits ground and air. It carries one unit at a time on its winch, and buys, refuels and repairs over your HQ and outposts." },
+  { slot: "rival", name: "Viper", chips: ["500 pts", "1,000 carrying"], flip: true, text: "The enemy commander's gunship. It buys, carries and drops units by your rules and duels you when you're close. Shot down, it's back at its HQ in 5 s." },
+];
+const TROOPS = [
+  { slot: "infantry", name: "Rifle Squad", chips: ["10 credits", "2 hits", "50 pts"], flip: true, text: "Slow, and the only unit that can take an outpost. Starts on TAKE: it walks to the nearest outpost that isn't yours, captures it and digs in." },
+  { slot: "recon", name: "Scout Car", chips: ["20 credits", "3 hits", "100 pts"], flip: true, text: "Fast, and fires on the move. Starts on PATROL round an outpost, chasing off infantry before they can take it." },
+  { slot: "aa", name: "SAM Site", chips: ["25 credits", "4 hits", "150 pts"], text: "The only ground unit that hits aircraft. Before it launches it shows a ring and a ! for half a second, so you can dodge. Barely moves. Starts on HOLD." },
+  { slot: "tank", name: "Tank", chips: ["40 credits", "8 hits", "250 pts"], flip: true, text: "Heavy, slow, and twice as hard on HQs. Flashes white before it fires. Can't hit aircraft. Starts on PUSH." },
+];
+const PLACES = [
+  { slot: "hq", name: "Your HQ", chips: ["your base", "100 hp"], ghost: true, text: "Lose it and the battle's over. A gun on the roof defends it. Buy, refuel and repair over it." },
+  { slot: "enemyHq", name: "Enemy HQ", chips: ["their base", "100 hp"], ghost: true, text: "Destroy it to win. Tank shells do double damage. Its gun shoots ground and air, and flashes before each shot." },
+  { slot: "outpost", name: "Outpost", chips: ["7 per map", "+1 credit a second"], ghost: true, text: "A pad for buying and refuelling. Its flag shows who holds it: a pointed pennant (yours), a square flag with a cross (theirs), a bare pole (no one)." },
+  { slot: "crate", name: "Supply crate", chips: ["5–20 credits"], ghost: true, text: "Dropped by every destroyed unit, yours too. The first gunship over it within 12 s takes it; it blinks for the last three." },
+  { slot: "trees", name: "Forest", chips: ["cover"], ghost: true, text: "Ground units go round it and ground fire stops on it, so it makes cover. Aircraft fly over." },
+  { slot: "rocks", name: "Rocks", chips: ["cover"], ghost: true, text: "The same rules as forest, in tighter gaps." },
+];
+const VEHICLE_SLOTS = ["gunship", "rival", "infantry", "recon", "tank"];
+// Which way each candidate faces at rest (1 right, -1 left), from looking at the sheet. The Faces switch overrides it.
+const FACE_GUESS = {
+  596404: -1, 596396: -1, 596416: -1, 596393: 1, 596391: 1, 596428: 1, 596442: -1, 596415: 1,
+  596409: -1, 596422: -1, 596430: -1, 596429: -1, 596443: -1, 596398: 1, 596421: -1, 596408: 1,
+  274632: -1, 274642: -1,
+  33315: -1, 33329: -1, 33340: -1, 33347: -1, 33353: -1, 33354: -1,
+  34522: -1, 34535: -1, 34540: -1, 34557: -1, 34562: -1,
+};
+
+// ---- Picks (remembered per viewer when storage allows) ----
+const KEY = "warlift-picks";
+const picks = {}, faces = {};
+for (const slot in SPRITES) picks[slot] = SPRITES[slot][0]?.id;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  for (const slot in saved.picks || {}) if (SPRITES[slot]?.some((s) => s.id === saved.picks[slot])) picks[slot] = saved.picks[slot];
+  Object.assign(faces, saved.faces || {});
+} catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ picks, faces, floor: floorStyle })); } catch (e) {} }
+const faceOf = (slot) => faces[picks[slot]] ?? FACE_GUESS[picks[slot]] ?? 1;
+
+const images = {}, whites = {}, darks = {};
+for (const slot in SPRITES) for (const s of SPRITES[slot]) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+    whites[s.id] = c;
+    const d = document.createElement("canvas"); d.width = img.width; d.height = img.height;
+    const h = d.getContext("2d"); h.drawImage(img, 0, 0); h.globalCompositeOperation = "source-atop"; h.fillStyle = "rgba(14,18,16,0.38)"; h.fillRect(0, 0, d.width, d.height);
+    darks[s.id] = d;
+  };
+  img.src = s.src; images[s.id] = img;
+}
+const entry = (slot) => SPRITES[slot]?.find((s) => s.id === picks[slot]);
+
+function candidates(slot) {
+  const box = document.createElement("div");
+  box.className = "cands";
+  for (const s of SPRITES[slot] || []) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cand"; b.dataset.slot = slot; b.dataset.id = s.id;
+    b.title = `${s.subject} · #${s.id}`;
+    b.setAttribute("aria-label", `${s.subject}, catalog ${s.id}`);
+    const img = document.createElement("img"); img.src = s.src; img.alt = "";
+    b.append(img); box.append(b);
+  }
+  return box;
+}
+function card({ slot, name, chips = [], ghost, text, flip }) {
+  const c = document.createElement("article");
+  c.className = "card"; c.dataset.slot = slot;
+  const head = document.createElement("div"); head.className = "card-head";
+  const hero = document.createElement("img"); hero.className = "hero-sprite"; hero.alt = name; hero.dataset.hero = slot;
+  const title = document.createElement("div"); title.className = "card-title";
+  const h = document.createElement("h3"); h.textContent = name; title.append(h);
+  const row = document.createElement("div"); row.className = "chips";
+  chips.forEach((t, i) => { const chip = document.createElement("span"); chip.className = ghost && i === 0 ? "chip ghost" : "chip"; chip.textContent = t; row.append(chip); });
+  title.append(row);
+  const meta = document.createElement("span"); meta.className = "meta"; meta.dataset.meta = slot; title.append(meta);
+  head.append(hero, title); c.append(head);
+  if (text) { const p = document.createElement("p"); p.textContent = text; c.append(p); }
+  if (flip) {
+    const f = document.createElement("div"); f.className = "facing";
+    f.innerHTML = `<span>Faces</span><span class="seg" role="group" aria-label="${name} faces"><button type="button" data-face="-1" data-fslot="${slot}">&#9664; Left</button><button type="button" data-face="1" data-fslot="${slot}">Right &#9654;</button></span>`;
+    c.append(f);
+  }
+  c.append(candidates(slot));
+  return c;
+}
+for (const s of CRAFT) document.getElementById("craft-grid").append(card(s));
+for (const s of TROOPS) document.getElementById("troop-grid").append(card(s));
+for (const s of PLACES) document.getElementById("place-grid").append(card(s));
+
+function refreshCards() {
+  // The big picture always faces right, so you can see what the game will do with it.
+  document.querySelectorAll("[data-hero]").forEach((img) => { const e = entry(img.dataset.hero); if (!e) return; img.src = e.src; img.classList.toggle("flip", VEHICLE_SLOTS.includes(img.dataset.hero) && faceOf(img.dataset.hero) < 0); });
+  document.querySelectorAll("[data-meta]").forEach((m) => { const s = entry(m.dataset.meta); if (s) m.textContent = `${s.subject} · #${s.id}`; });
+  document.querySelectorAll(".cand").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.id) === picks[b.dataset.slot])));
+  document.querySelectorAll("[data-face]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.face) === faceOf(b.dataset.fslot))));
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest(".cand");
+  if (b) { picks[b.dataset.slot] = Number(b.dataset.id); save(); refreshCards(); return; }
+  const f = ev.target.closest("[data-face]");
+  if (f) { faces[picks[f.dataset.fslot]] = Number(f.dataset.face); save(); refreshCards(); }
+});
+document.getElementById("copy-picks").addEventListener("click", () => {
+  const facing = {};
+  for (const slot of VEHICLE_SLOTS) facing[slot] = faceOf(slot) < 0 ? "left" : "right";
+  const json = JSON.stringify({ ...picks, facing, floor: floorStyle }, null, 2);
+  const status = document.getElementById("copy-status");
+  const area = document.getElementById("picks-text");
+  const fallback = () => { area.value = json; area.hidden = false; area.focus(); area.select(); status.textContent = "Copy the selected text below."; };
+  try {
+    navigator.clipboard.writeText(json).then(() => { area.hidden = true; status.textContent = "Copied. Paste it back to Claude."; }, fallback);
+  } catch (e) { fallback(); }
+});
+
+// =====================================================================================================================
+// ---- The mockup ----
+const cv = document.getElementById("screen");
+const ctx = cv.getContext("2d");
+const S = 4, W = 416, H = 228, TOP = 16, VH = H - TOP, MW = 1600, MH = 640;
+const US = 1, THEM = 2, other = (s) => 3 - s;
+const C = { night: "#161d1a", panel: "#212b26", line: "#38473f", ink: "#eef0e6", dim: "#a9b3a6", block: "#e8c35a", brick: "#ff7a3d", sky: "#7cc8e8", cream: "#eef0e6", soot: "#24231f", black: "#0b0d0b" };
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rand = Math.random, TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const mod = (a, n) => ((a % n) + n) % n;
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// Tunables (they become config.ts).
+const UNIT = {
+  infantry: { slot: "infantry", cost: 10, hp: 2, spd: 16, range: 40, rate: 1.0, dmg: 1, air: 0, pts: 50, coin: 5, order: "take", r: 5, carry: 0.85 },
+  scout: { slot: "recon", cost: 20, hp: 3, spd: 42, range: 38, rate: 0.55, dmg: 1, air: 0, pts: 100, coin: 10, order: "patrol", r: 6, carry: 0.75 },
+  sam: { slot: "aa", cost: 25, hp: 4, spd: 8, range: 24, airRange: 62, rate: 1.5, dmg: 2, air: 1, pts: 150, coin: 12, order: "hold", r: 6, carry: 0.7, warn: 0.5 },
+  tank: { slot: "tank", cost: 40, hp: 8, spd: 12, range: 62, rate: 1.7, dmg: 3, air: 0, pts: 250, coin: 20, order: "push", r: 7, carry: 0.55, warn: 0.35, hq: 2 },
+};
+const BUY = ["infantry", "scout", "tank", "sam"];     // wheel slots: up, right, down, left
+const ORDERS = ["push", "patrol", "hold", "take"];    // up, right, down, left
+const DIRS = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
+const FLY = 112, SPRING_SECS = 75, PAD_R = 20, BEDTIME = 360;
+const FORT_SPOTS = [[380, 150], [380, 490], [800, 104], [800, 320], [800, 536], [1220, 150], [1220, 490]];
+const PROPS = [{ slot: "trees", x: 610, y: 226, r: 11 }, { slot: "trees", x: 632, y: 248, r: 11 }, { slot: "trees", x: 990, y: 414, r: 11 }, { slot: "trees", x: 966, y: 392, r: 11 }, { slot: "rocks", x: 560, y: 470, r: 11 }, { slot: "rocks", x: 1040, y: 170, r: 11 }, { slot: "rocks", x: 690, y: 600, r: 11 }, { slot: "trees", x: 905, y: 34, r: 11 }, { slot: "trees", x: 240, y: 560, r: 11 }, { slot: "trees", x: 1360, y: 80, r: 11 }];
+
+// ---- World state ----
+let clock = 0, paused = false, cam = { x: 0, y: 0 }, camF = { x: 0, y: 0 }, slow = 1;
+let forts, bases, units, shots, coinsOnFloor, sparks, rings, popups, flyers, chopper, baron, purse, battle;
+let score = 0, hi = 61250, muted = false, shake = 0, shakeMax = 0, flash = 0;
+
+function makeFlyer(side) {
+  const home = bases[side - 1];
+  return { side, x: home.x + (side === US ? 30 : -30), y: home.y, vx: 0, vy: 0, face: side === US ? 1 : -1, ax: side === US ? 1 : -1, ay: 0, hp: side === US ? 5 : 8, maxHp: side === US ? 5 : 8, spring: 1, carry: null, cool: 0, invuln: 0, dead: 0, fix: 0, hitFlash: 0, lastBuy: "infantry", think: 0, plan: null };
+}
+function addUnit(side, kind, x, y, order, extra = {}) {
+  const st = UNIT[kind];
+  const u = { side, kind, x, y, hp: st.hp, order, ax: x, ay: y, cool: rand() * st.rate, warn: 0, flash: 0, face: side === US ? 1 : -1, ang: rand() * TAU, goal: null, ...extra };
+  units.push(u); assignGoal(u); return u;
+}
+function resetBattle() {
+  forts = FORT_SPOTS.map(([x, y], i) => ({ x, y, owner: 0, prog: 0, i }));
+  bases = [{ side: US, x: 104, y: 320, hp: 100, cool: 0, warn: 0, hit: 0 }, { side: THEM, x: 1496, y: 320, hp: 100, cool: 0, warn: 0, hit: 0 }];
+  units = []; shots = []; coinsOnFloor = []; sparks = []; rings = []; popups = [];
+  purse = { 1: 70, 2: 70 };
+  battle = { left: 252, over: null, income: 0, alarm: 0 };
+  // A battle already under way, so the demo opens on a fight: two forts each, the middle three open.
+  forts[0].owner = US; forts[0].prog = 1; forts[1].owner = US; forts[1].prog = 1;
+  forts[5].owner = THEM; forts[5].prog = -1; forts[6].owner = THEM; forts[6].prog = -1;
+  addUnit(US, "infantry", 384, 152, "hold"); addUnit(US, "infantry", 384, 494, "hold");
+  addUnit(US, "sam", 398, 470, "hold"); addUnit(US, "scout", 360, 170, "patrol");
+  addUnit(US, "tank", 610, 330, "push");
+  addUnit(THEM, "infantry", 1216, 152, "hold"); addUnit(THEM, "infantry", 1216, 494, "hold");
+  addUnit(THEM, "sam", 1200, 170, "hold"); addUnit(THEM, "scout", 1240, 470, "patrol");
+  addUnit(THEM, "infantry", 930, 300, "take"); addUnit(THEM, "tank", 1010, 352, "push");
+  addUnit(US, "scout", 700, 380, "push"); addUnit(US, "infantry", 640, 470, "take"); addUnit(US, "tank", 520, 150, "push");
+  addUnit(THEM, "tank", 1060, 470, "push"); addUnit(THEM, "scout", 980, 220, "push"); addUnit(THEM, "sam", 1180, 330, "hold"); addUnit(THEM, "infantry", 1110, 520, "take");
+  chopper = makeFlyer(US); baron = makeFlyer(THEM);
+  chopper.x = 610; chopper.y = 290; chopper.carry = { kind: "infantry" };
+  baron.x = 1120; baron.y = 250; baron.carry = { kind: "infantry" }; baron.plan = { x: 808, y: 104 - 18, order: "take" };
+  flyers = [chopper, baron];
+  pilot.hold = 0; pilot.plan = { x: 786, y: 320, order: "take", kind: "infantry" };
+  camF.x = clamp(chopper.x - W / 2, 0, MW - W); camF.y = clamp(chopper.y - VH / 2, 0, MH - VH);
+  cam.x = Math.round(camF.x); cam.y = Math.round(camF.y);
+}
+
+// ---- Effects ----
+function burst(x, y, n, colors, speed = 1) {
+  const k = reduceMotion ? Math.ceil(n / 3) : n;
+  for (let i = 0; i < k; i++) { const a = rand() * TAU, v = (30 + rand() * 80) * speed; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, life: 0.3 + rand() * 0.4, c: colors[i % colors.length] }); }
+}
+function ring(x, y, r, dr, life, c = C.ink) { rings.push({ x, y, r, dr, life, max: life, c }); }
+function popup(x, y, text, color = C.block) { popups.push({ x, y, text, life: 1.1, color }); }
+function shakeIt(mag, t) { if (reduceMotion) return; if (mag >= shakeMax || shake <= 0) { shakeMax = mag; shake = t; } }
+function addScore(n, x, y, label) { score += n; if (x !== undefined) popup(x, y, label ? `${label} ${n}` : String(n)); }
+
+// ---- Ownership helpers ----
+const padsOf = (side) => [bases[side - 1], ...forts.filter((f) => f.owner === side)];
+function padUnder(f) { for (const p of padsOf(f.side)) if (dist(p, f) < PAD_R) return p; return null; }
+function nearest(list, p, test = () => true) { let best = null, bd = 1e9; for (const e of list) { if (!test(e)) continue; const d = dist(e, p); if (d < bd) { bd = d; best = e; } } return best; }
+const enemyBase = (side) => bases[other(side) - 1];
+
+// ---- Orders: where each toy wants to be ----
+function assignGoal(u) {
+  if (u.order === "take") u.goal = nearest(forts, u, (f) => f.owner !== u.side);
+  else if (u.order === "patrol") u.goal = nearest(padsOf(u.side), u);
+  else u.goal = null;
+}
+function goalPoint(u, dt) {
+  const st = UNIT[u.kind];
+  if (u.order === "hold") return { x: u.ax, y: u.ay };
+  if (u.order === "take") {
+    if (!u.goal || (u.goal.owner === u.side && dist(u, u.goal) >= 18)) assignGoal(u);
+    if (!u.goal) { u.order = "push"; return goalPoint(u, dt); }
+    if (u.goal.owner === u.side && dist(u, u.goal) < 18) { u.order = "hold"; u.ax = u.x; u.ay = u.y; return { x: u.x, y: u.y }; }
+    return { x: u.goal.x + (u.kind === "infantry" ? 0 : u.side === US ? -16 : 16), y: u.goal.y + 4 };
+  }
+  if (u.order === "patrol") {
+    if (!u.goal || u.goal.owner === other(u.side)) assignGoal(u);
+    const a = u.goal || u;
+    const intruder = nearest(units, a, (e) => e.side !== u.side && dist(e, a) < 80);
+    if (intruder) return intruder;
+    u.ang += dt * (st.spd / 40);
+    return { x: a.x + Math.cos(u.ang) * 38, y: a.y + Math.sin(u.ang) * 30 };
+  }
+  // push: the nearest enemy fort, then their base
+  const f = nearest(forts, u, (f) => f.owner === other(u.side));
+  if (f) return { x: f.x + (u.side === US ? -14 : 14), y: f.y + 6 };
+  const b = enemyBase(u.side);
+  return { x: b.x + (u.side === US ? -st.range + 8 : st.range - 8), y: b.y };
+}
+
+function steer(u, tx, ty, spd, dt, r) {
+  let dx = tx - u.x, dy = ty - u.y; const d = Math.hypot(dx, dy);
+  if (d < 2) return;
+  let vx = dx / d, vy = dy / d;
+  for (const p of PROPS) {
+    const ox = u.x + vx * 14 - p.x, oy = u.y + vy * 14 - p.y;
+    if (Math.hypot(ox, oy) < p.r + r + 3) { const s = ox * vy - oy * vx > 0 ? 1 : -1; vx = vx * 0.25 - vy * s; vy = vy * 0.25 + (dx / d) * s; const n = Math.hypot(vx, vy); vx /= n; vy /= n; }
+  }
+  const step = Math.min(spd * dt, d);
+  u.x += vx * step; u.y += vy * step;
+  if (Math.abs(vx) > 0.25) u.face = vx > 0 ? 1 : -1;
+}
+function pushOut(u, r) {
+  for (const p of PROPS) { const dx = u.x - p.x, dy = u.y - p.y, d = Math.hypot(dx, dy), m = p.r + r; if (d < m && d > 0.01) { u.x = p.x + (dx / d) * m; u.y = p.y + (dy / d) * m; } }
+  u.x = clamp(u.x, 8, MW - 8); u.y = clamp(u.y, 10, MH - 6);
+}
+
+// ---- Combat ----
+function findTarget(u) {
+  const st = UNIT[u.kind];
+  let best = null, bd = 1e9;
+  for (const e of units) { if (e.side === u.side) continue; const d = dist(e, u); if (d < st.range && d < bd) { bd = d; best = e; } }
+  if (!best) { const b = enemyBase(u.side); if (dist(b, u) < st.range + 14) best = b; }
+  if (st.air) for (const f of flyers) { if (f.side === u.side || f.dead > 0) continue; const d = dist(f, u); if (d < st.airRange && d < bd + 40) { bd = d; best = f; } }
+  return best;
+}
+function shoot(from, side, tx, ty, kind) {
+  const spec = { cork: [230, 0.5, 1, "ga"], rifle: [120, 0.5, 1, "g"], shell: [95, 0.8, 3, "g"], pop: [170, 0.5, 2, "a"], gate: [150, 0.6, 1, "ga"], baron: [190, 0.5, 1, "ga"] }[kind];
+  const dx = tx - from.x, dy = ty - from.y, d = Math.hypot(dx, dy) || 1;
+  shots.push({ x: from.x, y: from.y, vx: (dx / d) * spec[0], vy: (dy / d) * spec[0], life: spec[1], dmg: spec[2], layer: spec[3], side, kind, owner: from });
+}
+function damageUnit(u, d, bySide) {
+  u.hp -= d; u.flash = 0.1;
+  if (u.hp > 0) return;
+  u.dead = true;
+  const st = UNIT[u.kind];
+  burst(u.x, u.y - 4, u.kind === "tank" ? 26 : 14, u.side === US ? [C.cream, C.block, "#ffffff"] : [C.soot, "#8c8c80", C.block], u.kind === "tank" ? 1.3 : 1);
+  ring(u.x, u.y, 2, 90, 0.35);
+  shakeIt(u.kind === "tank" ? 2 : 0.8, 0.15);
+  sfx("kill", u);
+  if (u.side === THEM && bySide === US) addScore(st.pts, u.x, u.y - 14);
+  // Every destroyed unit drops a crate, and the first gunship over it takes it.
+  coinsOnFloor.push({ x: u.x, y: u.y, v: st.coin, t: 12 });
+}
+function damageFlyer(f, d) {
+  if (f.dead > 0 || f.invuln > 0) return;
+  f.hp -= d; f.hitFlash = 0.12;
+  if (f === chopper) { sfx("hit"); shakeIt(1.5, 0.15); }
+  if (f.hp > 0) return;
+  f.dead = f === chopper ? 3 : 5;
+  burst(f.x, f.y - 12, 44, f === chopper ? [C.block, C.cream, "#ffffff", C.brick] : [C.soot, "#8c8c80", C.block, "#ffffff"], 1.6);
+  ring(f.x, f.y - 12, 2, 120, 0.5); ring(f.x, f.y - 12, 2, 70, 0.7, C.block);
+  if (f === chopper) { flash = reduceMotion ? 0 : 0.15; shakeIt(4, 0.5); sfx("boom"); popup(f.x, f.y - 26, "GUNSHIP DOWN", C.brick); }
+  else { const carrying = Boolean(f.carry); addScore(carrying ? 1000 : 500, f.x, f.y - 26, carrying ? "INTERCEPT" : "VIPER"); shakeIt(2.5, 0.3); sfx("boom"); }
+  if (f.carry) { burst(f.x, f.y, 12, [C.cream, C.soot]); f.carry = null; }
+  if (f === chopper) { pilot.hold = 0; wheel.pressed = false; wheel.open = false; }
+}
+function damageBase(b, d) {
+  b.hp = Math.max(0, b.hp - d); b.hit = 0.15;
+  if (b.side === THEM) addScore(d * 10);
+  else battle.alarm = 2.5;
+  if (b.hp <= 0 && !battle.over) endBattle(b.side === THEM ? "win" : "lose");
+}
+
+function updateUnits(dt) {
+  for (const u of units) {
+    if (u.dead) continue;
+    const st = UNIT[u.kind];
+    u.cool -= dt; u.flash -= dt;
+    if (u.warn > 0) { u.warn -= dt; if (u.warn <= 0 && u.aim) { shoot(u, u.side, u.aim.x, u.aim.y, u.kind === "tank" ? "shell" : "pop"); sfx(u.kind === "tank" ? "tank" : "sam", u); u.aim = null; } continue; }
+    const t = findTarget(u);
+    if (t && u.cool <= 0) {
+      u.cool = st.rate;
+      if (st.warn) { u.warn = st.warn; u.aim = { x: t.x, y: t.y }; if (u.kind === "sam" && t === chopper) sfx("samWarn", u); }
+      else { shoot(u, u.side, t.x, t.y, "rifle"); sfx("rifle", u); }
+    }
+    const fighting = t && !t.maxHp && u.kind !== "scout";
+    if (!fighting) { const g = goalPoint(u, dt); steer(u, g.x, g.y, st.spd, dt, st.r); }
+    pushOut(u, st.r);
+  }
+  // Keep toys from stacking on one spot.
+  for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
+    const a = units[i], b = units[j]; if (a.dead || b.dead) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d < 9 && d > 0.01) { const k = (9 - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; }
+  }
+  units = units.filter((u) => !u.dead);
+}
+function updateBases(dt) {
+  for (const b of bases) {
+    b.cool -= dt; b.hit -= dt;
+    if (b.warn > 0) { b.warn -= dt; if (b.warn <= 0 && b.aim) { shoot(b, b.side, b.aim.x, b.aim.y, "gate"); b.aim = null; } continue; }
+    if (b.cool > 0) continue;
+    let t = nearest(units, b, (u) => u.side !== b.side && dist(u, b) < 74);
+    if (!t) for (const f of flyers) if (f.side !== b.side && f.dead <= 0 && dist(f, b) < 74) t = f;
+    if (t) { b.cool = 0.9; b.warn = 0.3; b.aim = { x: t.x, y: t.y }; }
+  }
+}
+function updateForts(dt) {
+  for (const f of forts) {
+    let mine = 0, theirs = 0, guardUs = 0, guardThem = 0;
+    for (const u of units) {
+      const d = dist(u, f);
+      if (u.kind === "infantry" && d < 15) u.side === US ? mine++ : theirs++;
+      if (d < 30) u.side === US ? guardUs++ : guardThem++;
+    }
+    let dir = 0;
+    if (mine && !guardThem) dir = Math.min(2, mine);
+    else if (theirs && !guardUs) dir = -Math.min(2, theirs);
+    if (!dir) continue;
+    const was = f.owner, before = f.prog;
+    f.prog = clamp(f.prog + (dir / 3) * dt, -1, 1);
+    if (before > 0 && f.prog <= 0 || before < 0 && f.prog >= 0) { f.owner = 0; if (was) { sfx(was === US ? "lose" : "tick"); popup(f.x, f.y - 30, "OUTPOST LOST", was === US ? C.brick : C.dim); } }
+    if (f.prog >= 1 && f.owner !== US) {
+      f.owner = US; sfx("capture"); ring(f.x, f.y, 4, 140, 0.6, C.block);
+      const deep = f.x > 1000 ? 3 : f.x > 700 ? 2 : 1;
+      addScore(300 * deep, f.x, f.y - 30, deep > 1 ? `OUTPOST ×${deep}` : "OUTPOST");
+    }
+    if (f.prog <= -1 && f.owner !== THEM) { f.owner = THEM; ring(f.x, f.y, 4, 140, 0.6, C.soot); sfx("lose"); }
+  }
+}
+function updateShots(dt) {
+  for (const s of shots) {
+    s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    if (s.life <= 0) continue;
+    if (s.layer.includes("g")) {
+      for (const p of PROPS) if (Math.hypot(s.x - p.x, s.y - p.y) < p.r) { s.life = 0; ring(s.x, s.y, 1, 30, 0.2, C.dim); break; }
+      if (s.life <= 0) continue;
+      for (const u of units) if (!u.dead && u.side !== s.side && Math.hypot(s.x - u.x, s.y - (u.y - 4)) < UNIT[u.kind].r + 2) { damageUnit(u, s.dmg, s.side); s.life = 0; break; }
+      if (s.life <= 0) continue;
+      const b = enemyBase(s.side);
+      if (Math.hypot(s.x - b.x, s.y - (b.y - 8)) < 16) { damageBase(b, s.kind === "shell" ? s.dmg * 2 : s.kind === "cork" ? 0.5 : s.dmg); s.life = 0; burst(s.x, s.y, 4, [C.dim, C.ink]); continue; }
+    }
+    if (s.layer.includes("a")) for (const f of flyers) if (f.side !== s.side && f.dead <= 0 && Math.hypot(s.x - f.x, s.y - f.y) < 8) { damageFlyer(f, s.dmg); s.life = 0; burst(s.x, s.y - 12, 5, [C.ink, C.block]); break; }
+  }
+  shots = shots.filter((s) => s.life > 0);
+}
+
+// ---- Craft ----
+function buy(f, kind) {
+  const st = UNIT[kind];
+  if (purse[f.side] < st.cost) { if (f === chopper) { sfx("no"); popup(f.x, f.y - 30, `NEED ${st.cost}`, C.brick); } return false; }
+  purse[f.side] -= st.cost; f.carry = { kind }; f.lastBuy = kind;
+  if (f === chopper) sfx("buy");
+  return true;
+}
+function drop(f, order) {
+  const c = f.carry; if (!c) return;
+  f.carry = null;
+  const u = addUnit(f.side, c.kind, f.x, f.y + 2, order || UNIT[c.kind].order);
+  pushOut(u, UNIT[c.kind].r);
+  ring(u.x, u.y, 2, 40, 0.3, C.cream);
+  if (f === chopper) sfx("drop");
+}
+function liftable(f) { return nearest(units, f, (u) => u.side === f.side && dist(u, f) < 12); }
+function lift(f, u) { units = units.filter((x) => x !== u); f.carry = { kind: u.kind }; if (f === chopper) sfx("grab"); }
+
+function updateFlyer(f, inp, dt) {
+  f.hitFlash -= dt;
+  if (f.dead > 0) {
+    f.dead -= dt;
+    if (f.dead <= 0) { const n = makeFlyer(f.side); Object.assign(f, { x: n.x, y: n.y, vx: 0, vy: 0, hp: f.maxHp, spring: 1, invuln: 2, dead: 0, carry: null, plan: null }); if (f === chopper) pilot.hold = 0; }
+    return;
+  }
+  f.invuln -= dt; f.cool -= dt;
+  const pad = padUnder(f);
+  if (pad) {
+    if (f.spring < 1 && f === chopper) sfx("rewind");
+    f.spring = Math.min(1, f.spring + 0.4 * dt); f.fix += dt;
+    if (f.fix > 1.5 && f.hp < f.maxHp) { f.hp++; f.fix = 0; if (f === chopper) popup(f.x, f.y - 28, "+1", C.cream); }
+  } else { f.fix = 0; const was = f.spring; f.spring = Math.max(0, f.spring - dt / SPRING_SECS); if (f === chopper && was > 0.2 && f.spring <= 0.2) sfx("low"); }
+  const sp = FLY * (f.carry ? UNIT[f.carry.kind].carry : 1) * (f.spring <= 0 ? 0.45 : 1) * (f === baron ? 0.85 + 0.05 * room : 1);
+  const m = Math.hypot(inp.mx, inp.my), k = m > 1 ? 1 / m : 1;
+  const tvx = inp.mx * k * sp, tvy = inp.my * k * sp, a = Math.min(1, dt * 7);
+  f.vx += (tvx - f.vx) * a; f.vy += (tvy - f.vy) * a;
+  f.x = clamp(f.x + f.vx * dt, 8, MW - 8); f.y = clamp(f.y + f.vy * dt, 14, MH - 4);
+  if (Math.abs(f.vx) > 6) f.face = f.vx > 0 ? 1 : -1;
+  if (m > 0.3) { f.ax = inp.mx / m; f.ay = inp.my / m; }
+  // Fire: at a point if one's given, else the way it's pointing, nudged toward a target within 30 degrees.
+  if (inp.fire && f.cool <= 0) {
+    let tx, ty;
+    if (inp.aim) { tx = inp.aim.x; ty = inp.aim.y; }
+    else {
+      tx = f.x + f.ax * 100; ty = f.y + f.ay * 100;
+      let best = null, bd = 1e9;
+      for (const e of [...units, ...flyers, enemyBase(f.side)]) {
+        if (e.side === f.side || e.dead > 0 || e.dead === true) continue;
+        const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy);
+        if (d > 115 || d < 1) continue;
+        if ((dx * f.ax + dy * f.ay) / d < 0.86) continue;
+        if (d < bd) { bd = d; best = e; }
+      }
+      if (best) { tx = best.x; ty = best.y - (best.maxHp ? 0 : 4); }
+    }
+    shoot(f, f.side, tx, ty, f === chopper ? "cork" : "baron"); f.cool = f === chopper ? 0.16 : 0.24;
+    if (f === chopper) sfx("cork"); else sfx("corkFar", f);
+  }
+}
+
+// ---- The GRAB wheel (one button: tap for the usual thing, hold and point to choose) ----
+const wheel = { pressed: false, held: 0, open: false, kind: null, sel: -1, lift: null };
+function grabPress() {
+  if (chopper.dead > 0) return;
+  const f = chopper;
+  wheel.pressed = true; wheel.held = 0; wheel.open = false; wheel.sel = -1;
+  wheel.lift = f.carry ? null : liftable(f);
+  wheel.kind = f.carry ? "order" : padUnder(f) ? "buy" : wheel.lift ? "lift" : null;
+}
+function grabHeld(dtReal, pick) {
+  if (!wheel.pressed) return;
+  wheel.held += dtReal;
+  const m = Math.hypot(pick.x, pick.y);
+  if (!wheel.open && (wheel.kind === "order" || wheel.kind === "buy") && (wheel.held > 0.18 || m > 0.6)) { wheel.open = true; sfx("grab"); }
+  if (wheel.open && m > 0.5) {
+    const s = Math.abs(pick.x) > Math.abs(pick.y) ? (pick.x > 0 ? 1 : 3) : pick.y > 0 ? 2 : 0;
+    if (s !== wheel.sel) { wheel.sel = s; sfx("tick"); }
+  }
+}
+function grabRelease() {
+  if (!wheel.pressed) return;
+  const f = chopper, w = { ...wheel };
+  wheel.pressed = false; wheel.open = false;
+  if (f.dead > 0) return;
+  if (w.open) {
+    if (w.sel < 0) return;
+    if (w.kind === "buy") buy(f, BUY[w.sel]);
+    else if (w.kind === "order") drop(f, ORDERS[w.sel]);
+    return;
+  }
+  if (w.kind === "order") drop(f, null);
+  else if (w.kind === "lift" || (w.kind === "buy" && w.lift)) lift(f, w.lift);
+  else if (w.kind === "buy") buy(f, f.lastBuy);
+  else { sfx("no"); popup(f.x, f.y - 30, "NOTHING TO GRAB", C.dim); }
+}
+
+// ---- Shared planner: what to buy and where to drop it (the Baron, and later the demo pilot) ----
+function plan(side) {
+  const mine = units.filter((u) => u.side === side);
+  const open = forts.filter((f) => f.owner !== side);
+  const takers = mine.filter((u) => u.kind === "infantry" && u.order === "take").length;
+  const front = padsOf(side).sort((a, b) => (side === US ? b.x - a.x : a.x - b.x))[0];
+  const toward0 = side === US ? 1 : -1;
+  if (purse[side] >= 90 && rand() < 0.7) { const k = rand() < 0.6 ? "tank" : "scout"; return { kind: k, x: front.x + toward0 * 12, y: front.y + 14, order: k === "tank" ? "push" : "patrol", walker: true }; }
+  let kind;
+  if (open.length && takers < 1) kind = "infantry";
+  else { const r = rand(); kind = r < 0.4 ? "tank" : r < 0.65 ? "scout" : r < 0.82 ? "sam" : "infantry"; }
+  const toward = side === US ? -1 : 1;
+  if (kind === "infantry") {
+    const f = nearest(open, front) || enemyBase(side);
+    return { kind, x: f.x + toward * 16, y: f.y + 2, order: "take" };
+  }
+  if (kind === "tank") {
+    const f = nearest(forts, front, (x) => x.owner === other(side)) || enemyBase(side);
+    return { kind, x: f.x + toward * 80, y: f.y + 10, order: "push" };
+  }
+  return { kind, x: front.x + toward * -18, y: front.y + (kind === "sam" ? -22 : 20), order: kind === "sam" ? "hold" : "patrol" };
+}
+function flyTo(f, x, y) { const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy); return d < 3 ? { mx: 0, my: 0 } : { mx: clamp(dx / 30, -1, 1), my: clamp(dy / 30, -1, 1) }; }
+
+let room = 1;
+function baronInput(dt) {
+  const f = baron, out = { mx: 0, my: 0, fire: false, aim: null };
+  if (f.dead > 0 || battle.over) return out;
+  if (chopper.dead <= 0 && dist(f, chopper) < 95 && f.hp >= 3) { out.fire = true; out.aim = { x: chopper.x, y: chopper.y }; }
+  else { const t = nearest(units, f, (u) => u.side === US && dist(u, f) < 70); if (t) { out.fire = true; out.aim = { x: t.x, y: t.y - 4 }; } }
+  if (f.think > 0) { f.think -= dt; return out; }
+  if (f.hp <= 2 || f.spring < 0.2) { const p = nearest(padsOf(THEM), f); Object.assign(out, flyTo(f, p.x, p.y)); return out; }
+  const crate = nearest(coinsOnFloor, f, (c) => dist(c, f) < 60);
+  if (crate && (!f.carry || f.carry.kind !== "tank")) { Object.assign(out, flyTo(f, crate.x, crate.y)); return out; }
+  if (!f.carry) {
+    if (!f.plan) f.plan = plan(THEM);
+    const pad = nearest(padsOf(THEM), f.plan);
+    if (dist(f, pad) < 10) { if (purse[THEM] >= UNIT[f.plan.kind].cost) { buy(f, f.plan.kind); f.think = 0.4; } }
+    else Object.assign(out, flyTo(f, pad.x, pad.y));
+    return out;
+  }
+  if (!f.plan) f.plan = { ...plan(THEM), kind: f.carry.kind };
+  if (dist(f, f.plan) < 6) { drop(f, f.plan.order); f.plan = null; f.think = 0.4; }
+  else Object.assign(out, flyTo(f, f.plan.x, f.plan.y));
+  return out;
+}
+
+// Demo pilot: the same planner, driven through the real GRAB wheel so the demo shows it off.
+const pilot = { hold: 0, want: 0, plan: null, refuel: false };
+function autopilot(dt) {
+  const f = chopper, out = { mx: 0, my: 0, fire: false, aim: null, grab: false, pick: { x: 0, y: 0 } };
+  if (f.dead > 0 || battle.over) return out;
+  const foe = nearest([...units, baron], f, (e) => e.side === THEM && !(e.dead > 0) && dist(e, f) < 110);
+  if (foe) { out.fire = true; out.aim = { x: foe.x, y: foe.y - (foe === baron ? 0 : 4) }; }
+  if (pilot.hold > 0) { pilot.hold -= dt; out.grab = pilot.hold > 0; out.pick = pilot.hold < 0.3 ? DIRS[pilot.want] : { x: 0, y: 0 }; return out; }
+  if (f.spring < 0.22 || f.hp <= 2) pilot.refuel = true;
+  if (pilot.refuel) {
+    if (f.spring > 0.95 && f.hp === f.maxHp) pilot.refuel = false;
+    else { const p = nearest(padsOf(US), f); Object.assign(out, flyTo(f, p.x, p.y)); return out; }
+  }
+  const coin = nearest(coinsOnFloor, f, (c) => dist(c, f) < 60);
+  if (coin && (!f.carry || f.carry.kind !== "tank")) { Object.assign(out, flyTo(f, coin.x, coin.y)); return out; }
+  if (!f.carry) {
+    if (!pilot.plan) pilot.plan = plan(US);
+    const pad = nearest(padsOf(US), pilot.plan);
+    if (dist(f, pad) < 8) { if (purse[US] >= UNIT[pilot.plan.kind].cost) { pilot.hold = 0.6; pilot.want = BUY.indexOf(pilot.plan.kind); out.grab = true; } }
+    else Object.assign(out, flyTo(f, pad.x, pad.y));
+    return out;
+  }
+  if (!pilot.plan) pilot.plan = { ...plan(US), kind: f.carry.kind };
+  if (dist(f, pilot.plan) < 6) { pilot.hold = 0.55; pilot.want = ORDERS.indexOf(pilot.plan.order); pilot.plan = null; out.grab = true; }
+  else Object.assign(out, flyTo(f, pilot.plan.x, pilot.plan.y));
+  return out;
+}
+
+// ---- Input ----
+const keys = new Set();
+let mouseFire = false, mouseGrab = false, mousePos = { x: W / 2, y: H / 2 }, mouseGrabFrom = null, lastInput = -1e9;
+let lastDevice = matchMedia("(pointer: coarse)").matches ? "touch" : "kbm", padLabel = "", padWas = {};
+const touch = { shown: matchMedia("(pointer: coarse)").matches, mx: 0, my: 0, cx: 70, cy: 170, stick: false, grab: false, pick: { x: 0, y: 0 } };
+const GRAB_BTN = { x: 378, y: 182, r: 19 };
+const touchPointers = new Map();
+const KEYMAP = { arrowleft: "left", a: "left", arrowright: "right", d: "right", arrowup: "up", w: "up", arrowdown: "down", s: "down", " ": "fire", z: "fire", j: "fire", x: "grab", k: "grab", shift: "grab", m: "mute", p: "pause" };
+function toGame(ev) { const r = cv.getBoundingClientRect(); return { x: ((ev.clientX - r.left) / r.width) * W, y: ((ev.clientY - r.top) / r.height) * H }; }
+function toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.3; if (!muted) { audioOn(); startMusic(); } }
+function setPaused(on) { paused = on; if (on) stopMusic(); else startMusic(); }
+cv.addEventListener("contextmenu", (ev) => ev.preventDefault());
+cv.addEventListener("pointerdown", (ev) => {
+  cv.focus(); lastInput = performance.now(); audioOn(); startMusic();
+  const p = toGame(ev);
+  if (p.y < TOP && p.x > 398) { toggleMute(); return; }
+  if (p.y < TOP && p.x > 380) { setPaused(!paused); return; }
+  if (paused) { setPaused(false); return; }
+  if (ev.pointerType === "touch" || touch.shown) {
+    let role = null;
+    if (Math.hypot(p.x - GRAB_BTN.x, p.y - GRAB_BTN.y) < GRAB_BTN.r + 8) { role = "grab"; touch.grab = true; touch.pick = { x: 0, y: 0 }; }
+    else if (p.x < W * 0.45 && p.y > TOP) { role = "stick"; touch.stick = true; touch.cx = p.x; touch.cy = p.y; touch.mx = 0; touch.my = 0; }
+    if (role || ev.pointerType === "touch") {
+      if (ev.pointerType === "touch") { lastDevice = "touch"; touch.shown = true; syncSeg(); }
+      touchPointers.set(ev.pointerId, { role, from: p }); cv.setPointerCapture?.(ev.pointerId); return;
+    }
+  }
+  lastDevice = "kbm"; mousePos = p;
+  if (ev.button === 2) { mouseGrab = true; mouseGrabFrom = p; } else mouseFire = true;
+});
+cv.addEventListener("pointermove", (ev) => {
+  const p = toGame(ev), t = touchPointers.get(ev.pointerId);
+  if (t?.role === "stick") { const dx = p.x - touch.cx, dy = p.y - touch.cy, d = Math.hypot(dx, dy), k = d > 22 ? 22 / d : 1; touch.mx = (dx * k) / 22; touch.my = (dy * k) / 22; lastInput = performance.now(); }
+  else if (t?.role === "grab") { touch.pick = { x: (p.x - GRAB_BTN.x) / 14, y: (p.y - GRAB_BTN.y) / 14 }; lastInput = performance.now(); }
+  else if (ev.pointerType !== "touch") mousePos = p;
+});
+const endPointer = (ev) => {
+  const t = touchPointers.get(ev.pointerId); touchPointers.delete(ev.pointerId);
+  if (t?.role === "stick") { touch.stick = false; touch.mx = 0; touch.my = 0; }
+  if (t?.role === "grab") touch.grab = false;
+  if (ev.pointerType !== "touch") { if (ev.button === 2) mouseGrab = false; else mouseFire = false; }
+};
+window.addEventListener("pointerup", endPointer);
+window.addEventListener("pointercancel", endPointer);
+cv.addEventListener("keydown", (ev) => {
+  const k = KEYMAP[ev.key.toLowerCase()];
+  if (!k) return;
+  ev.preventDefault(); lastInput = performance.now(); lastDevice = "kbm"; audioOn(); startMusic();
+  if (ev.repeat) return;
+  if (k === "mute") toggleMute();
+  else if (k === "pause") setPaused(!paused);
+  else keys.add(k);
+});
+cv.addEventListener("keyup", (ev) => keys.delete(KEYMAP[ev.key.toLowerCase()]));
+cv.addEventListener("blur", () => { keys.clear(); mouseFire = false; mouseGrab = false; });
+
+function setPadStatus(label, on) {
+  if (label === padLabel) return;
+  padLabel = label;
+  const el = document.getElementById("pad-status"); el.textContent = label; el.dataset.on = String(on);
+}
+function readPad(now) {
+  let pads;
+  try { pads = navigator.getGamepads ? navigator.getGamepads() : []; }
+  catch (e) { setPadStatus("This viewer blocks controller input. Open design/concept-sheet.html in a browser tab to use it.", false); return null; }
+  const p = [...pads].find((g) => g && g.connected);
+  if (!p) { setPadStatus("No controller yet. Press any button on it.", false); return null; }
+  setPadStatus(`Connected: ${p.id.replace(/\s*\(.*\)\s*/g, " ").trim()}`, true);
+  const dz = (v) => (Math.abs(v) < 0.2 ? 0 : v);
+  const b = (i) => Boolean(p.buttons[i] && p.buttons[i].pressed);
+  const out = { mx: dz(p.axes[0] || 0), my: dz(p.axes[1] || 0), ax: dz(p.axes[2] || 0), ay: dz(p.axes[3] || 0), fire: b(0) || b(7), grab: b(1) || b(2) || b(5), pause: b(9), mute: b(3) };
+  if (b(12)) out.my = -1; if (b(13)) out.my = 1; if (b(14)) out.mx = -1; if (b(15)) out.mx = 1;
+  if (out.pause && !padWas.pause) setPaused(!paused);
+  if (out.mute && !padWas.mute) toggleMute();
+  padWas = out;
+  if (out.mx || out.my || out.ax || out.ay || p.buttons.some((x) => x.pressed)) { lastInput = now; lastDevice = "pad"; audioOn(); startMusic(); }
+  return out;
+}
+function playerInput(now) {
+  const pad = readPad(now);
+  let mx = (keys.has("right") ? 1 : 0) - (keys.has("left") ? 1 : 0), my = (keys.has("down") ? 1 : 0) - (keys.has("up") ? 1 : 0);
+  if (pad && !mx && !my) { mx = pad.mx; my = pad.my; }
+  if (touch.stick) { mx = touch.mx; my = touch.my; }
+  const grab = keys.has("grab") || mouseGrab || touch.grab || Boolean(pad?.grab);
+  let pick = { x: mx, y: my };
+  if (mouseGrab && mouseGrabFrom) pick = { x: (mousePos.x - mouseGrabFrom.x) / 10, y: (mousePos.y - mouseGrabFrom.y) / 10 };
+  if (touch.grab) pick = touch.pick;
+  let fire = keys.has("fire") || mouseFire || Boolean(pad?.fire), aim = null;
+  if (mouseFire && lastDevice === "kbm") aim = { x: mousePos.x + cam.x, y: mousePos.y - TOP + cam.y + 4 };
+  if (pad && (pad.ax || pad.ay)) { fire = true; aim = { x: chopper.x + pad.ax * 60, y: chopper.y + pad.ay * 60 }; }
+  if (lastDevice === "touch") { const t = nearest([...units, baron], chopper, (e) => e.side === THEM && !(e.dead > 0) && dist(e, chopper) < 100); fire = Boolean(t); aim = t ? { x: t.x, y: t.y - 4 } : null; }
+  return { mx, my, grab, pick, fire, aim };
+}
+
+// ---- Update ----
+let grabWas = false, demoWas = true;
+function update(dt, now) {
+  if (paused) { readPad(now); return; }
+  const demo = now - lastInput > 3500;
+  let inp = demo ? autopilot(dt) : playerInput(now);
+  if (demo !== demoWas) { demoWas = demo; if (wheel.pressed) { wheel.pressed = false; wheel.open = false; } grabWas = false; pilot.hold = 0; }
+  clock += dt;
+  if (inp.grab && !grabWas) grabPress();
+  if (inp.grab) grabHeld(dt, inp.pick);
+  if (!inp.grab && grabWas) grabRelease();
+  grabWas = inp.grab;
+  slow = wheel.open ? 0.33 : 1;
+  const gdt = dt * slow;
+  if (wheel.open) inp = { ...inp, mx: 0, my: 0, fire: false };
+
+  updateFlyer(chopper, inp, gdt);
+  updateFlyer(baron, baronInput(gdt), gdt);
+  updateUnits(gdt); updateBases(gdt); updateShots(gdt); updateForts(gdt);
+
+  for (const c of coinsOnFloor) {
+    c.t -= gdt;
+    const by = flyers.find((f) => f.dead <= 0 && dist(c, f) < 12);
+    if (by) { c.t = 0; purse[by.side] += c.v; popup(c.x, c.y - 10, by === chopper ? `+${c.v}` : "TAKEN", by === chopper ? C.block : C.dim); if (by === chopper) sfx("coin"); }
+  }
+  coinsOnFloor = coinsOnFloor.filter((c) => c.t > 0);
+  if (!battle.over) {
+    battle.income += gdt;
+    while (battle.income >= 1) { battle.income -= 1; for (const s of [US, THEM]) purse[s] += 2 + forts.filter((f) => f.owner === s).length; }
+    battle.left -= gdt;
+    if (battle.left <= 0) { battle.left = 0; const a = forts.filter((f) => f.owner === US).length, b = forts.filter((f) => f.owner === THEM).length; endBattle(a > b || (a === b && bases[0].hp >= bases[1].hp) ? "bedwin" : "bedlose"); }
+  } else if ((battle.over.t -= dt) <= 0) resetBattle();
+  battle.alarm = Math.max(0, battle.alarm - gdt);
+  if (units.some((u) => u.side === THEM && dist(u, bases[0]) < 90)) battle.alarm = Math.max(battle.alarm, 0.5);
+
+  for (const s of sparks) { s.x += s.vx * gdt; s.y += s.vy * gdt; s.vy += 120 * gdt; s.life -= gdt; }
+  sparks = sparks.filter((s) => s.life > 0);
+  for (const r of rings) { r.r += r.dr * gdt; r.life -= gdt; }
+  rings = rings.filter((r) => r.life > 0);
+  for (const p of popups) { p.y -= 14 * gdt; p.life -= gdt; }
+  popups = popups.filter((p) => p.life > 0);
+  shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
+
+  // Camera: lead the chopper a little in the way it's flying.
+  const tx = clamp(chopper.x + chopper.vx * 0.45 - W / 2, 0, MW - W), ty = clamp(chopper.y + chopper.vy * 0.35 - VH / 2 - 6, 0, MH - VH);
+  camF.x += (tx - camF.x) * Math.min(1, dt * 5); camF.y += (ty - camF.y) * Math.min(1, dt * 5);
+  cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); // whole pixels, so the floor and the sprites move together
+  intensity += ((nearest([...units, baron], chopper, (e) => e.side === THEM && !(e.dead > 0) && dist(e, chopper) < 130) ? 1 : 0) - intensity) * Math.min(1, dt * 1.5);
+}
+function endBattle(kind) {
+  const won = kind === "win" || kind === "bedwin";
+  battle.over = { kind, t: 5 };
+  if (won) { const fortsHeld = forts.filter((f) => f.owner === US).length; addScore(5000 + fortsHeld * 1000 + Math.floor(battle.left) * 5); }
+  sfx(won ? "win" : "lose");
+  hi = Math.max(hi, score);
+}
+
+// =====================================================================================================================
+// ---- Floors, baked once each at 1 px per game pixel ----
+const RGB = new Map();
+const rgbOf = (hex) => { let v = RGB.get(hex); if (!v) { v = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]; RGB.set(hex, v); } return v; };
+function bake(w, h, paint) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"), img = g.createImageData(w, h);
+  const set = (x, y, hex) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return; const [r, gg, b] = rgbOf(hex), o = (y * w + x) * 4; img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255; };
+  const rect = (x, y, rw, rh, hex) => { for (let yy = 0; yy < rh; yy++) for (let xx = 0; xx < rw; xx++) set(x + xx, y + yy, hex); };
+  paint({ set, rect, w, h });
+  g.putImageData(img, 0, 0);
+  return c;
+}
+function braidedRug(set, cx, cy, rx, ry, bands, rnd) {
+  for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
+    const d = Math.hypot((x - cx) / rx, (y - cy) / ry); if (d > 1) continue;
+    const band = Math.floor(d * ry / 8), [a, b] = bands[band % bands.length];
+    set(x, y, (x + y + (band & 1)) % 3 === 0 ? b : a);
+    if (Math.abs(d * ry / 8 - band - 0.5) > 0.45 && rnd() < 0.35) set(x, y, "#3a3a32");
+  }
+}
+// Dirt tracks join the bases and outposts; craters and scrub break up the ground. Kept low-contrast so units read.
+function tracks(set, r, tones) {
+  const nodes = [[104, 320], ...FORT_SPOTS, [1496, 320]];
+  const links = [[0, 1], [0, 2], [1, 4], [2, 4], [3, 4], [4, 5], [3, 6], [5, 7], [4, 6], [4, 7], [6, 8], [7, 8]];
+  for (const [i, j] of links) {
+    const [x0, y0] = nodes[i], [x1, y1] = nodes[j], n = Math.hypot(x1 - x0, y1 - y0);
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, wob = Math.sin(t * 9 + i) * 6, x = x0 + (x1 - x0) * t + wob * 0.3, y = y0 + (y1 - y0) * t + wob;
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -1; dx <= 1; dx++) { const e = Math.abs(dy); set(x + dx, y + dy, e > 4 ? (r() < 0.5 ? tones[1] : null) : e === 2 || e === 3 ? tones[2] : tones[0]); }
+    }
+  }
+}
+function craters(set, r, rim, pit, n) {
+  for (let i = 0; i < n; i++) {
+    const cx = 60 + r() * (MW - 120), cy = 30 + r() * (MH - 60), rad = 4 + Math.floor(r() * 6);
+    for (let y = -rad - 1; y <= rad + 1; y++) for (let x = -rad - 1; x <= rad + 1; x++) { const d = Math.hypot(x, y * 1.4); if (d <= rad - 1) set(cx + x, cy + y, pit); else if (d <= rad + 1 && y < 1) set(cx + x, cy + y, rim); }
+  }
+}
+function groundBake(base, speck, track, rim, pit, seed, extra) {
+  return bake(MW, MH, ({ set, w, h }) => {
+    const r = mulberry32(seed), put = (x, y, c) => c && set(x, y, c);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = r(); put(x, y, v < 0.08 ? speck[0] : v < 0.16 ? speck[1] : base[(x >> 3) + (y >> 3) & 1 ? 0 : (v < 0.5 ? 0 : 1)]); }
+    extra?.(put, r);
+    tracks(put, r, track);
+    craters(put, r, rim, pit, 70);
+  });
+}
+const FLOORS = {
+  grass: () => groundBake(["#7d7b4d", "#787649"], ["#6e6c42", "#8a8757"], ["#8b7451", "#7a6646", "#816b4b"], "#9a8a62", "#4e4630", 5, (put, r) => {
+    for (let i = 0; i < 900; i++) { const x = r() * MW, y = r() * MH; put(x, y, "#5f6a3a"); put(x + 1, y - 1, "#5f6a3a"); put(x - 1, y - 1, "#68733f"); }
+  }),
+  desert: () => groundBake(["#c2a46c", "#bd9f67"], ["#b09160", "#cdb07a"], ["#a98b5c", "#9c7f52", "#a38657"], "#d2b882", "#7a603c", 9, (put, r) => {
+    for (let y = 0; y < MH; y += 7) for (let x = 0; x < MW; x++) if (Math.sin(x * 0.05 + y * 0.31) > 0.82) put(x, y + Math.round(Math.sin(x * 0.03) * 2), "#ab8e5c");
+  }),
+  snow: () => groundBake(["#d9dee4", "#d3d9e0"], ["#c4ccd6", "#e4e8ed"], ["#a9b1b9", "#b9c0c8", "#b1b9c1"], "#eef1f4", "#8b939c", 13, (put, r) => {
+    for (let i = 0; i < 500; i++) { const x = r() * MW, y = r() * MH; put(x, y, "#bcc5cf"); }
+  }),
+};
+let floorStyle = "grass";
+try { const f = JSON.parse(localStorage.getItem(KEY) || "{}").floor; if (FLOORS[f]) floorStyle = f; } catch (e) {}
+const floorCache = {};
+const floorImg = () => (floorCache[floorStyle] ||= FLOORS[floorStyle]());
+
+// ---- Draw ----
+function text(str, x, y, color = C.ink, align = "left", size = 7) {
+  ctx.font = `700 ${size}px "Pixelify Sans", monospace`; ctx.textAlign = align; ctx.textBaseline = "top";
+  ctx.fillStyle = C.black; ctx.fillText(str, x + size / 9, y + size / 9);
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+const blink = (hz) => Math.floor(clock * hz) % 2 === 0;
+function drawSprite(slot, x, y, { white = false, dark = false, alpha = 1, face = 0, scale = 1 } = {}) {
+  const id = picks[slot], img = white ? whites[id] : dark ? darks[id] || images[id] : images[id];
+  if (!img || (img instanceof HTMLImageElement && !(img.complete && img.naturalWidth))) return;
+  const flipX = face !== 0 && face !== faceOf(slot);
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(Math.round(x), Math.round(y)); ctx.scale(flipX ? -scale : scale, scale);
+  ctx.drawImage(img, -8, -8, 16, 16); ctx.restore();
+}
+function pdisc(cx, cy, rx, ry, color) { ctx.fillStyle = color; cx = Math.round(cx); cy = Math.round(cy); for (let dy = -ry; dy <= ry; dy++) { const half = Math.round(rx * Math.sqrt(1 - (dy / ry) ** 2)); ctx.fillRect(cx - half, cy + dy, half * 2 + 1, 1); } }
+// Team marks: a round white ring under yours; a square dark plate under theirs and a black diamond over them.
+function stand(side, x, y, w) {
+  x = Math.round(x); y = Math.round(y);
+  if (side === US) {
+    // A hollow ring: black edge, white band, ground showing through the middle.
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -w - 2; dx <= w + 2; dx++) {
+      const d = Math.hypot(dx / (w + 2), dy / 4), c = d > 1 ? null : d > 0.8 ? C.black : d > 0.52 ? C.cream : null;
+      if (c) { ctx.fillStyle = c; ctx.fillRect(x + dx, y + dy, 1, 1); }
+    }
+  }
+  else { ctx.fillStyle = "#d8dccd"; ctx.fillRect(x - w - 1, y - 3, w * 2 + 3, 6); ctx.fillStyle = C.soot; ctx.fillRect(x - w, y - 2, w * 2 + 1, 4); }
+}
+function tag(x, y) {
+  x = Math.round(x); y = Math.round(y);
+  ctx.fillStyle = "#e9ecdc"; for (let i = 0; i < 4; i++) { ctx.fillRect(x - i, y - 3 + i, i * 2 + 1, 1); ctx.fillRect(x - i, y + 3 - i, i * 2 + 1, 1); }
+  ctx.fillStyle = C.black; for (let i = 0; i < 3; i++) { ctx.fillRect(x - i, y - 2 + i, i * 2 + 1, 1); ctx.fillRect(x - i, y + 2 - i, i * 2 + 1, 1); }
+}
+function glyph(order, x, y, color) {
+  x = Math.round(x); y = Math.round(y); ctx.fillStyle = color;
+  if (order === "push") for (let i = 0; i < 4; i++) ctx.fillRect(x - i, y - 2 + i, i * 2 + 1, 1);
+  else if (order === "hold") ctx.fillRect(x - 2, y - 2, 5, 5);
+  else if (order === "patrol") { ctx.fillRect(x - 1, y - 2, 3, 1); ctx.fillRect(x - 1, y + 2, 3, 1); ctx.fillRect(x - 2, y - 1, 1, 3); ctx.fillRect(x + 2, y - 1, 1, 3); }
+  else for (let i = 0; i < 3; i++) { ctx.fillRect(x - i, y - 2 + i, i * 2 + 1, 1); ctx.fillRect(x - i, y + 2 - i, i * 2 + 1, 1); }
+}
+function bigGlyph(order, x, y, color) {
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(2, 2); glyph(order, 0, 0, color); ctx.restore();
+}
+function flag(owner, x, y) {
+  x = Math.round(x); y = Math.round(y);
+  ctx.fillStyle = C.black; ctx.fillRect(x, y - 14, 2, 15); ctx.fillStyle = "#e8e0d0"; ctx.fillRect(x, y - 14, 1, 14);
+  if (owner === US) { ctx.fillStyle = C.black; for (let i = 0; i < 6; i++) ctx.fillRect(x + 2, y - 14 + i, 9 - i * 1.5 + 1, 1); ctx.fillStyle = C.cream; for (let i = 0; i < 5; i++) ctx.fillRect(x + 2, y - 13 + i, Math.max(1, 8 - i * 1.6), 1); }
+  else if (owner === THEM) { ctx.fillStyle = "#d8dccd"; ctx.fillRect(x + 2, y - 15, 10, 8); ctx.fillStyle = C.soot; ctx.fillRect(x + 3, y - 14, 8, 6); ctx.fillStyle = "#d8dccd"; for (let i = 0; i < 4; i++) { ctx.fillRect(x + 5 + i, y - 13 + i, 1, 1); ctx.fillRect(x + 8 - i, y - 13 + i, 1, 1); } }
+}
+function drawFortOrBase(p, isBase) {
+  const sx = p.x - cam.x, sy = p.y - cam.y + TOP;
+  if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) return;
+  const owner = isBase ? p.side : p.owner;
+  if (owner === US) { pdisc(sx, sy + 6, 21, 8, C.black); pdisc(sx, sy + 6, 20, 7, "#d9cba6"); pdisc(sx, sy + 5, 18, 6, C.cream); }
+  else if (owner === THEM) { ctx.fillStyle = "#d8dccd"; ctx.fillRect(sx - 21, sy - 2, 43, 15); ctx.fillStyle = C.soot; ctx.fillRect(sx - 20, sy - 1, 41, 13); }
+  else { ctx.strokeStyle = "rgba(238,240,230,0.45)"; ctx.lineWidth = 1; ctx.setLineDash([3, 2]); ctx.beginPath(); ctx.ellipse(sx, sy + 5, 19, 7, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+  const slot = isBase ? (p.side === US ? "hq" : "enemyHq") : "outpost";
+  drawSprite(slot, sx, sy - 10, { scale: 2, white: isBase && p.hit > 0 });
+  if (isBase) {
+    if (p.warn > 0) { ctx.fillStyle = `rgba(255,255,255,${0.6})`; ctx.fillRect(sx - 2, sy - 30, 5, 5); }
+    return;
+  }
+  flag(p.owner, sx + 12, sy - 18);
+  if (Math.abs(p.prog) > 0.01 && Math.abs(p.prog) < 0.999) {
+    const segs = 12, n = Math.round(Math.abs(p.prog) * segs);
+    for (let i = 0; i < segs; i++) { const a = -Math.PI / 2 + (i / segs) * TAU; ctx.fillStyle = i < n ? (p.prog > 0 ? C.cream : C.soot) : "rgba(0,0,0,0.35)"; ctx.fillRect(Math.round(sx + Math.cos(a) * 24) - 1, Math.round(sy - 6 + Math.sin(a) * 24) - 1, 3, 3); if (i < n && p.prog < 0) { ctx.fillStyle = "#d8dccd"; ctx.fillRect(Math.round(sx + Math.cos(a) * 24), Math.round(sy - 6 + Math.sin(a) * 24), 1, 1); } }
+  }
+}
+function drawUnit(u) {
+  const sx = u.x - cam.x, sy = u.y - cam.y + TOP, st = UNIT[u.kind];
+  if (sx < -20 || sx > W + 20 || sy < -10 || sy > H + 24) return;
+  stand(u.side, sx, sy, st.r);
+  const hop = u.kind === "sam" && u.warn > 0 && !reduceMotion ? -2 : 0;
+  drawSprite(st.slot, sx, sy - 7 + hop, { face: u.face, dark: u.side === THEM, white: u.flash > 0 || (u.warn > 0 && u.kind === "tank" && blink(16)) });
+  if (u.side === THEM) tag(sx, sy - 21);
+  if (u.warn > 0 && u.kind === "sam") {
+    text("!", sx, sy - 26, C.ink, "center", 9);
+    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.setLineDash([2, 2]); ctx.lineWidth = 0.75; ctx.beginPath(); ctx.arc(sx, sy, st.airRange, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (u.side === US && chopper.dead <= 0 && dist(u, chopper) < 80) glyph(u.order, sx, sy - 20, C.ink);
+}
+function drawFlyer(f) {
+  if (f.dead > 0) return;
+  const sx = f.x - cam.x, sy = f.y - cam.y + TOP;
+  if (sx < -24 || sx > W + 24 || sy < -24 || sy > H + 30) return;
+  pdisc(sx, sy + 3, 7, 2, "rgba(10,12,10,0.45)");
+  const bob = reduceMotion ? 0 : Math.round(Math.sin(clock * 5 + f.side) * 1);
+  if (f.carry) {
+    ctx.fillStyle = "#e8e0d0"; ctx.fillRect(Math.round(sx), Math.round(sy - 8 + bob), 1, 6);
+    drawSprite(UNIT[f.carry.kind].slot, sx, sy + 2 + bob, { face: f.face, dark: f.side === THEM });
+
+  }
+  if (f.invuln > 0 && blink(12)) return;
+  drawSprite(f === chopper ? "gunship" : "rival", sx, sy - 14 + bob, { face: f.face, white: f.hitFlash > 0 });
+  if (f.side === THEM) tag(sx, sy - 28 + bob);
+  if (f === chopper && f.spring <= 0 && blink(3)) text("FUEL EMPTY", sx, sy - 32, C.block, "center", 6);
+}
+function drawShot(s) {
+  const sx = Math.round(s.x - cam.x), sy = Math.round(s.y - cam.y + TOP - (s.layer === "a" || s.kind === "cork" || s.kind === "baron" ? 8 : 4));
+  if (s.kind === "shell") { ctx.fillStyle = C.black; ctx.fillRect(sx - 2, sy - 2, 5, 5); ctx.fillStyle = "#ffffff"; ctx.fillRect(sx - 1, sy - 1, 3, 3); }
+  else if (s.kind === "pop") { const d = Math.hypot(s.vx, s.vy) || 1, tx = Math.round(-s.vx / d * 4), ty = Math.round(-s.vy / d * 4); ctx.fillStyle = "rgba(230,230,220,0.6)"; ctx.fillRect(sx + tx - 1, sy + ty - 1, 2, 2); ctx.fillRect(sx + tx * 2, sy + ty * 2, 1, 1); ctx.fillStyle = C.black; ctx.fillRect(sx - 2, sy - 2, 5, 5); ctx.fillStyle = "#ffffff"; ctx.fillRect(sx - 1, sy - 1, 3, 3); }
+  else { ctx.fillStyle = C.black; ctx.fillRect(sx - 1, sy - 1, 4, 4); ctx.fillStyle = s.side === US ? "#e8c890" : "#d8dccd"; ctx.fillRect(sx, sy, 2, 2); }
+}
+function drawWorld(ox, oy) {
+  ctx.save(); ctx.translate(ox, oy);
+  const cx = Math.round(cam.x), cy = Math.round(cam.y);
+  ctx.drawImage(floorImg(), cx, cy, W, VH, 0, TOP, W, VH);
+  for (const p of PROPS) { const sx = p.x - cam.x, sy = p.y - cam.y + TOP; if (sx > -40 && sx < W + 40 && sy > -40 && sy < H + 40) { pdisc(sx, sy + 4, p.r + 2, 4, "rgba(10,12,10,0.35)"); drawSprite(p.slot, sx, sy - 8, { scale: 2 }); } }
+  for (const b of bases) drawFortOrBase(b, true);
+  for (const f of forts) drawFortOrBase(f, false);
+  for (const c of coinsOnFloor) { if (c.t < 3 && blink(8)) continue; const sx = c.x - cam.x, sy = c.y - cam.y + TOP; drawSprite("crate", sx, sy - 4 + (reduceMotion ? 0 : Math.round(Math.sin(clock * 6 + c.x) * 1))); }
+  [...units].sort((a, b) => a.y - b.y).forEach(drawUnit);
+  for (const s of shots) drawShot(s);
+  for (const s of sparks) { ctx.fillStyle = s.c; ctx.fillRect(Math.round(s.x - cam.x), Math.round(s.y - cam.y + TOP), 1, 1); }
+  for (const r of rings) { ctx.strokeStyle = r.c; ctx.globalAlpha = r.life / r.max; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(r.x - cam.x, r.y - cam.y + TOP, r.r, r.r * 0.6, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+  [...flyers].sort((a, b) => a.y - b.y).forEach(drawFlyer);
+  for (const p of popups) text(p.text, p.x - cam.x, p.y - cam.y + TOP, p.color, "center", 6);
+  ctx.restore();
+}
+// Chevrons at the screen edge for the Baron and for anything at your chest.
+function drawEdgeArrows() {
+  const targets = [];
+  if (baron.dead <= 0) targets.push({ e: baron, c: C.ink });
+  if (battle.alarm > 0) { const t = nearest(units, bases[0], (u) => u.side === THEM); if (t) targets.push({ e: t, c: C.block }); }
+  for (const { e, c } of targets) {
+    const sx = e.x - cam.x, sy = e.y - cam.y + TOP;
+    if (sx > 0 && sx < W && sy > TOP && sy < H) continue;
+    const ex = clamp(sx, 8, W - 8), ey = clamp(sy, TOP + 8, H - 8), a = Math.atan2(sy - ey, sx - ex);
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
+    ctx.fillStyle = C.black; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -6); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-3, -4); ctx.lineTo(-3, 4); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+}
+function drawWheel() {
+  if (!wheel.open) return;
+  ctx.fillStyle = "rgba(10,14,12,0.42)"; ctx.fillRect(0, TOP, W, VH);
+  const cx = Math.round(clamp(chopper.x - cam.x, 80, W - 80)), cy = Math.round(clamp(chopper.y - cam.y + TOP - 10, TOP + 42, H - 44));
+  text(wheel.kind === "buy" ? `BUY · ${purse[US]}` : "ORDER", cx, cy - 4, C.ink, "center", 7);
+  for (let i = 0; i < 4; i++) {
+    const d = DIRS[i], bx = cx + d.x * 34, by = cy + d.y * 24, sel = wheel.sel === i;
+    const kind = BUY[i], cant = wheel.kind === "buy" && purse[US] < UNIT[kind].cost;
+    ctx.fillStyle = C.black; ctx.fillRect(bx - 11, by - 10, 22, 20);
+    ctx.fillStyle = sel ? C.block : C.panel; ctx.fillRect(bx - 10, by - 9, 20, 18);
+    if (sel) { ctx.fillStyle = C.black; ctx.fillRect(bx - 8, by - 7, 16, 14); ctx.fillStyle = C.panel; ctx.fillRect(bx - 7, by - 6, 14, 12); }
+    if (wheel.kind === "buy") { drawSprite(UNIT[kind].slot, bx, by, { alpha: cant ? 0.35 : 1, face: 1 }); if (cant) { ctx.fillStyle = C.brick; for (let k = -6; k <= 6; k++) ctx.fillRect(bx + k, by + k, 1, 1); } }
+    else bigGlyph(ORDERS[i], bx, by, sel ? C.block : C.ink);
+    const label = wheel.kind === "buy" ? `${kind.toUpperCase()} ${UNIT[kind].cost}` : ORDERS[i].toUpperCase();
+    const lx = bx + d.x * 14, ly = d.y < 0 ? by - 16 : d.y > 0 ? by + 11 : by - 3;
+    text(label, lx, ly, sel ? C.block : C.ink, d.x > 0 ? "left" : d.x < 0 ? "right" : "center", 5);
+  }
+}
+function bar(x, y, w, v, capRound, label) {
+  text(label, x, 0.5, C.dim, "left", 5);
+  ctx.fillStyle = C.black; ctx.fillRect(x, y, w, 5); ctx.fillStyle = "#3a463e"; ctx.fillRect(x + 1, y + 1, w - 2, 3);
+  ctx.fillStyle = C.ink; ctx.fillRect(x + 1, y + 1, Math.round((w - 2) * v), 3);
+  ctx.fillStyle = C.ink; if (capRound) pdisc(x - 4, y + 2, 2, 2, C.cream); else { ctx.fillStyle = "#d8dccd"; ctx.fillRect(x - 6, y, 5, 5); ctx.fillStyle = C.soot; ctx.fillRect(x - 5, y + 1, 3, 3); }
+}
+function drawHud() {
+  ctx.fillStyle = C.night; ctx.fillRect(0, 0, W, TOP);
+  ctx.fillStyle = C.line; ctx.fillRect(0, TOP - 1, W, 1);
+  text("CREDITS", 4, 0.5, C.dim, "left", 5);
+  text(String(purse[US]), 4, 6, C.block, "left", 8);
+  text(`+${2 + forts.filter((f) => f.owner === US).length}`, 36, 8, C.dim, "left", 5);
+  text("SCORE", 52, 0.5, C.dim, "left", 5);
+  text(String(score).padStart(7, "0"), 52, 6, C.ink, "left", 8);
+  text("HI", 98, 0.5, C.dim, "left", 5);
+  text(String(Math.max(hi, score)).padStart(7, "0"), 98, 7.5, C.dim, "left", 6);
+  const alarmOn = battle.alarm > 0 && blink(4);
+  bar(146, 8, 34, bases[0].hp / 100, true, alarmOn ? "HQ !" : "HQ");
+  bar(194, 8, 34, bases[1].hp / 100, false, "ENEMY HQ");
+  const m = Math.floor(battle.left / 60), s = Math.floor(battle.left % 60);
+  text("CEASEFIRE", 236, 0.5, C.dim, "left", 5);
+  text(`${m}:${String(s).padStart(2, "0")}`, 236, 6, battle.left < 30 && blink(2) ? C.block : C.ink, "left", 8);
+  const a = forts.filter((f) => f.owner === US).length, b = forts.filter((f) => f.owner === THEM).length;
+  text("POSTS", 270, 0.5, C.dim, "left", 5);
+  text(`${a}–${b}`, 270, 6, C.ink, "left", 8);
+  text("ARMOR", 296, 0.5, C.dim, "left", 5);
+  for (let i = 0; i < 5; i++) { const on = i < chopper.hp; ctx.fillStyle = C.black; ctx.fillRect(296 + i * 5, 7, 4, 6); ctx.fillStyle = on ? C.ink : "#3a463e"; ctx.fillRect(297 + i * 5, 8, 2, 4); }
+  text("FUEL", 326, 0.5, C.dim, "left", 5);
+  ctx.fillStyle = C.black; ctx.fillRect(326, 8, 42, 5);
+  for (let i = 0; i < 10; i++) { ctx.fillStyle = i < Math.ceil(chopper.spring * 10) ? (chopper.spring < 0.2 && blink(4) ? C.block : C.cream) : "#3a463e"; ctx.fillRect(327 + i * 4, 9, 3, 3); }
+  // Pause (II) and sound, both tappable.
+  ctx.fillStyle = C.ink; ctx.fillRect(385, 4, 2, 8); ctx.fillRect(390, 4, 2, 8);
+  ctx.fillStyle = muted ? C.dim : C.ink;
+  ctx.fillRect(401, 6, 2, 3); ctx.fillRect(403, 5, 1, 5); ctx.fillRect(404, 4, 1, 7);
+  if (muted) { for (let i = 0; i < 4; i++) { ctx.fillRect(406 + i, 5 + i, 1, 1); ctx.fillRect(409 - i, 5 + i, 1, 1); } }
+  else { ctx.fillRect(406, 6, 1, 3); ctx.fillRect(408, 5, 1, 5); ctx.fillRect(410, 4, 1, 7); }
+  drawMinimap();
+  const demo = performance.now() - lastInput > 3500;
+  const hint = demo ? "DEMO  ·  CLICK THE SCREEN TO FLY"
+    : lastDevice === "pad" ? "STICK FLY  ·  A FIRE  ·  B GRAB (HOLD AND POINT)  ·  START PAUSE"
+    : lastDevice === "touch" ? "STICK FLY  ·  TAP GRAB, OR HOLD AND SLIDE"
+    : "ARROWS FLY  ·  Z FIRE  ·  X GRAB (HOLD AND POINT)  ·  P PAUSE  ·  M SOUND";
+  ctx.font = `700 5px "Pixelify Sans", monospace`; const hw = ctx.measureText(hint).width + 8;
+  ctx.fillStyle = "rgba(22,29,26,0.85)"; ctx.fillRect(Math.round(W / 2 - hw / 2), H - 8, Math.round(hw), 8);
+  text(hint, W / 2, H - 7.5, C.ink, "center", 5);
+  if (battle.over) {
+    const k = battle.over.kind, won = k === "win" || k === "bedwin";
+    ctx.fillStyle = "rgba(22,29,26,0.7)"; ctx.fillRect(0, 82, W, 50);
+    text(k === "win" ? "ENEMY HQ DESTROYED" : k === "lose" ? "YOUR HQ HAS FALLEN" : "CEASEFIRE", W / 2, 88, won ? C.block : C.brick, "center", 18);
+    text(won ? "OPERATION WON  ·  NEXT: DUST BOWL" : "CONTINUE THIS OPERATION, OR START AGAIN", W / 2, 112, C.ink, "center", 6);
+  }
+  if (paused) {
+    ctx.fillStyle = "rgba(22,29,26,0.75)"; ctx.fillRect(0, TOP, W, VH);
+    text("PAUSED", W / 2, 88, C.block, "center", 18);
+    text("CLICK, P OR START TO RESUME", W / 2, 114, C.ink, "center", 6);
+  }
+}
+// Minimap: yours white, theirs black, by brightness and shape, never hue.
+function drawMinimap() {
+  const mw = 64, mh = 26, x0 = W - mw - 3, y0 = TOP + 3, k = mw / MW;
+  ctx.fillStyle = C.black; ctx.fillRect(x0 - 1, y0 - 1, mw + 2, mh + 2);
+  ctx.fillStyle = "#6f7a6c"; ctx.fillRect(x0, y0, mw, mh);
+  const px = (x) => Math.round(x0 + x * k), py = (y) => Math.round(y0 + y * k);
+  for (const f of forts) {
+    const x = px(f.x), y = py(f.y);
+    if (f.owner === US) { ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+    else if (f.owner === THEM) { ctx.fillStyle = C.black; ctx.fillRect(x - 1, y - 1, 3, 3); }
+    else { ctx.strokeStyle = "#d0d6c8"; ctx.lineWidth = 0.5; ctx.strokeRect(x - 1.25, y - 1.25, 3.5, 3.5); }
+  }
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(px(bases[0].x) - 1, py(bases[0].y) - 2, 3, 5); ctx.fillRect(px(bases[0].x) - 2, py(bases[0].y) - 1, 5, 3);
+  ctx.fillStyle = C.black; ctx.fillRect(px(bases[1].x) - 2, py(bases[1].y) - 2, 5, 5);
+  for (const u of units) { ctx.fillStyle = u.side === US ? "#ffffff" : C.black; ctx.fillRect(px(u.x), py(u.y), 1, 1); }
+  if (blink(4)) { for (const f of flyers) if (f.dead <= 0) { ctx.fillStyle = f.side === US ? "#ffffff" : C.black; ctx.fillRect(px(f.x) - 1, py(f.y) - 1, 2, 2); } }
+  ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 0.5; ctx.strokeRect(px(cam.x) + 0.25, py(cam.y) + 0.25, Math.round(W * k), Math.round(VH * k));
+}
+function drawTouch() {
+  if (!touch.shown) return;
+  const cx = touch.stick ? touch.cx : 60, cy = touch.stick ? touch.cy : 176;
+  ctx.fillStyle = "rgba(238,240,230,0.10)"; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, TAU); ctx.fill();
+  ctx.strokeStyle = "rgba(238,240,230,0.35)"; ctx.lineWidth = 0.75; ctx.stroke();
+  ctx.fillStyle = touch.stick ? "rgba(232,195,90,0.6)" : "rgba(238,240,230,0.3)";
+  ctx.beginPath(); ctx.arc(cx + touch.mx * 16, cy + touch.my * 16, 8, 0, TAU); ctx.fill();
+  const b = GRAB_BTN;
+  ctx.fillStyle = touch.grab ? "rgba(232,195,90,0.45)" : "rgba(238,240,230,0.12)";
+  ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill(); ctx.strokeStyle = "rgba(238,240,230,0.45)"; ctx.stroke();
+  text("GRAB", b.x, b.y - 3, C.ink, "center", 6);
+}
+
+// =====================================================================================================================
+// ---- Sound: an FM rock band, played live. Nothing starts until you click or press a key. ----
+let ac = null, master = null, musicBus = null, sfxBus = null, drive = null, noiseBuf = null, intensity = 0;
+function audioOn() {
+  if (!ac) {
+    try {
+      ac = new AudioContext(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.3; master.connect(ac.destination);
+      musicBus = ac.createGain(); musicBus.gain.value = 0.55; musicBus.connect(master);
+      sfxBus = ac.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
+      drive = ac.createWaveShaper(); const n = 1024, curve = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = Math.tanh(x * 3.2); } drive.curve = curve;
+      const tone = ac.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = 3600; drive.connect(tone).connect(musicBus);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { return; }
+  }
+  if (ac.state === "suspended") ac.resume();
+}
+const live = () => ac && !muted && ac.state === "running";
+const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+function fm(t, f0, dur, vol, { ratio = 1, index = 2, decay = dur, glide = 0, bus = sfxBus, type = "sine" } = {}) {
+  const car = ac.createOscillator(), mo = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain();
+  car.type = type; car.frequency.setValueAtTime(f0, t); mo.frequency.setValueAtTime(f0 * ratio, t);
+  if (glide) { car.frequency.exponentialRampToValueAtTime(Math.max(20, f0 * glide), t + dur); mo.frequency.exponentialRampToValueAtTime(Math.max(20, f0 * ratio * glide), t + dur); }
+  mg.gain.setValueAtTime(f0 * index, t); mg.gain.exponentialRampToValueAtTime(Math.max(0.01, f0 * index * 0.04), t + decay);
+  mo.connect(mg).connect(car.frequency);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  car.connect(g).connect(bus); car.start(t); mo.start(t); car.stop(t + dur + 0.05); mo.stop(t + dur + 0.05);
+}
+function noise(t, dur, vol, { type = "highpass", f = 6000, q = 0.8, bus = sfxBus } = {}) {
+  const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl).connect(g).connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+}
+// The battle theme: E minor, 144 BPM, an 8-bar loop. Chords per bar, a bass pattern per beat, and a lead in eighths.
+const BPM = 144, EIGHTH = 60 / BPM / 2;
+const ROOTS = [40, 40, 36, 38, 40, 40, 36, 35];          // E E C D E E C B (bass octave)
+const BASS = [0, 0, 12, 0, 0, 12, 7, 12];
+const N = { G4: 67, A4: 69, B4: 71, C5: 72, D5: 74, "D#5": 75, E5: 76, "F#5": 78, G5: 79, A5: 81 };
+const LEAD = [
+  "E5 - D5 B4 - G4 A4 B4", "- - G4 A4 B4 D5 E5 -", "G5 - E5 - D5 C5 B4 -", "A4 - B4 D5 - F#5 E5 D5",
+  "E5 - D5 B4 - G4 A4 B4", "- - B4 D5 E5 G5 A5 -", "G5 E5 - C5 D5 E5 - G5", "F#5 - - D#5 - B4 - -",
+].map((bar) => bar.split(" "));
+let musicOn = false, themeMode = false, nextT = 0, step = 0, timer = null;
+function startMusic() {
+  audioOn();
+  if (!ac || musicOn || (paused && !themeMode)) return;
+  musicOn = true; nextT = ac.currentTime + 0.06; step = 0; timer = setInterval(schedule, 25);
+}
+function stopMusic() { if (themeMode) return; musicOn = false; clearInterval(timer); }
+function schedule() { if (!ac) return; while (nextT < ac.currentTime + 0.12) { playStep(step, nextT); nextT += EIGHTH; step++; } }
+function playStep(n, t) {
+  if (muted) return;
+  const bar = Math.floor(n / 8) % 8, e = n % 8, root = ROOTS[bar];
+  const combat = themeMode ? 1 : intensity, alarm = !themeMode && battle?.alarm > 0;
+  // Kit
+  if (e === 0 || e === 3 || e === 4) fm(t, 150, 0.14, 0.8, { ratio: 0.5, index: 0.6, glide: 0.3, bus: musicBus });
+  if (e === 2 || e === 6) { noise(t, 0.14, 0.32, { type: "bandpass", f: 1900, q: 0.6, bus: musicBus }); fm(t, 190, 0.08, 0.2, { index: 0.3, bus: musicBus }); }
+  noise(t, e % 2 ? 0.03 : 0.05, e % 2 ? 0.06 : 0.11, { f: 7500, bus: musicBus });
+  // FM slap bass
+  fm(t, hz(root + BASS[e]), EIGHTH * 0.9, 0.34, { ratio: 1, index: 2.2, decay: 0.09, bus: musicBus });
+  // Power-chord stabs when the Clockwork are close
+  if (combat > 0.3 && (e === 0 || e === 3)) for (const iv of [24, 31, 36]) fm(t, hz(root + iv), e === 0 ? EIGHTH * 2.4 : EIGHTH * 0.9, 0.05, { ratio: 1, index: 3, decay: 0.25, bus: drive, type: "sawtooth" });
+  // Lead guitar in a real scrap
+  if (combat > 0.6) {
+    const tok = LEAD[bar][e];
+    if (N[tok]) { let len = 1; while (e + len < 8 && LEAD[bar][e + len] === "-") len++; fm(t, hz(N[tok]), EIGHTH * len * 0.95, 0.08, { ratio: 2, index: 2.5, decay: 0.3, bus: drive }); }
+  }
+  // Alarm bell while your chest is under attack
+  if (alarm && (e === 0 || e === 4)) { fm(t, hz(83), 0.22, 0.09, { ratio: 3.5, index: 2 }); fm(t + EIGHTH, hz(79), 0.22, 0.08, { ratio: 3.5, index: 2 }); }
+}
+// Sound effects, all in E minor where they're pitched.
+let lastCork = 0, lastRewind = 0, lastRifle = 0;
+const onScreen = (e) => e && e.x > cam.x - 20 && e.x < cam.x + W + 20 && e.y > cam.y - 20 && e.y < cam.y + VH + 20;
+function sfx(name, at) {
+  if (!live()) return;
+  if (at && !onScreen(at)) return;
+  const t = ac.currentTime;
+  switch (name) {
+    case "cork": if (t - lastCork < 0.07) return; lastCork = t; noise(t, 0.05, 0.24, { type: "bandpass", f: 1500 }); fm(t, 520, 0.07, 0.09, { glide: 0.35, index: 1.2 }); break;
+    case "corkFar": noise(t, 0.03, 0.1, { type: "bandpass", f: 1800 }); break;
+    case "rifle": if (t - lastRifle < 0.1) return; lastRifle = t; noise(t, 0.025, 0.08, { type: "bandpass", f: 3000 }); break;
+    case "grab": fm(t, 196, 0.1, 0.2, { ratio: 1.5, index: 3, glide: 0.6 }); noise(t, 0.04, 0.12, { type: "lowpass", f: 900 }); break;
+    case "tick": fm(t, hz(88), 0.04, 0.07, { ratio: 2, index: 1 }); break;
+    case "buy": for (let i = 0; i < 3; i++) noise(t + i * 0.045, 0.02, 0.18, { type: "bandpass", f: 3200 }); fm(t + 0.12, hz(64), 0.16, 0.12, { ratio: 2, index: 1.5, glide: 2 }); break;
+    case "drop": fm(t, 170, 0.18, 0.32, { glide: 0.35, index: 1 }); noise(t, 0.1, 0.16, { type: "lowpass", f: 500 }); break;
+    case "capture": [76, 79, 83, 88].forEach((m, i) => fm(t + i * 0.075, hz(m), 0.3, 0.11, { ratio: 2, index: 1.4 })); break;
+    case "lose": [71, 67, 64].forEach((m, i) => fm(t + i * 0.1, hz(m), 0.28, 0.1, { ratio: 1, index: 2 })); break;
+    case "kill": noise(t, 0.12, 0.16, { type: "bandpass", f: 1200 }); fm(t, 320, 0.18, 0.12, { glide: 0.25, index: 1.5 }); break;
+    case "tank": fm(t, 92, 0.3, 0.32, { glide: 0.5, index: 4 }); noise(t, 0.2, 0.18, { type: "lowpass", f: 800 }); break;
+    case "sam": noise(t, 0.45, 0.22, { type: "bandpass", f: 1400, q: 0.5 }); fm(t, 220, 0.4, 0.1, { glide: 3, index: 0.6 }); break;
+    case "samWarn": fm(t, hz(88), 0.05, 0.09, { ratio: 1, index: 0.5 }); fm(t + 0.09, hz(88), 0.05, 0.09, { ratio: 1, index: 0.5 }); break;
+    case "hit": fm(t, 520, 0.2, 0.2, { ratio: 3.5, index: 6 }); break;
+    case "boom": noise(t, 0.7, 0.5, { type: "lowpass", f: 900 }); fm(t, 130, 0.7, 0.35, { glide: 0.2, index: 3 }); break;
+    case "coin": fm(t, hz(83), 0.09, 0.1, { ratio: 2, index: 1 }); fm(t + 0.07, hz(88), 0.22, 0.1, { ratio: 2, index: 1 }); break;
+    case "rewind": if (t - lastRewind < 0.11) return; lastRewind = t; noise(t, 0.015, 0.07, { type: "bandpass", f: 3800 }); break;
+    case "low": fm(t, hz(83), 0.08, 0.1, { index: 0.5 }); fm(t + 0.12, hz(76), 0.12, 0.1, { index: 0.5 }); break;
+    case "no": fm(t, 140, 0.14, 0.14, { ratio: 1.01, index: 4, type: "square" }); break;
+    case "win": [64, 67, 71, 76, 74, 76].forEach((m, i) => fm(t + i * 0.11, hz(m), i === 5 ? 0.6 : 0.18, 0.12, { ratio: 2, index: 2, bus: drive })); break;
+  }
+}
+document.querySelectorAll("[data-sfx]").forEach((b) => b.addEventListener("click", () => { audioOn(); const go = () => sfx(b.dataset.sfx); ac?.state === "running" ? go() : ac?.resume().then(go); }));
+document.getElementById("play-theme").addEventListener("click", (ev) => {
+  audioOn();
+  const b = ev.currentTarget;
+  if (!themeMode) { themeMode = true; if (!musicOn) { musicOn = true; nextT = ac.currentTime + 0.06; step = 0; timer = setInterval(schedule, 25); } b.textContent = "Stop the theme"; }
+  else { themeMode = false; musicOn = false; clearInterval(timer); b.textContent = "Play the battle theme"; }
+  b.setAttribute("aria-pressed", String(themeMode));
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) setPaused(true); });
+
+// ---- Frame ----
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt, now);
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = C.night; ctx.fillRect(0, 0, W, H);
+  const mag = shake > 0 ? shakeMax * Math.min(1, shake / 0.2) : 0;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, W, VH); ctx.clip();
+  drawWorld(Math.round((rand() - 0.5) * 2 * mag), Math.round((rand() - 0.5) * 2 * mag));
+  drawEdgeArrows();
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(0.5, flash * 3)})`; ctx.fillRect(0, TOP, W, VH); }
+  drawWheel();
+  ctx.restore();
+  drawHud();
+  drawTouch();
+  requestAnimationFrame(frame);
+}
+function syncSeg() {
+  document.getElementById("touch-on").setAttribute("aria-pressed", String(touch.shown));
+  document.getElementById("touch-off").setAttribute("aria-pressed", String(!touch.shown));
+}
+function syncFloorSeg() { document.querySelectorAll("[data-floor]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.floor === floorStyle))); }
+document.querySelectorAll("[data-touch]").forEach((b) => b.addEventListener("click", () => { touch.shown = b.dataset.touch === "on"; syncSeg(); }));
+document.querySelectorAll("[data-floor]").forEach((b) => b.addEventListener("click", () => { floorStyle = b.dataset.floor; syncFloorSeg(); save(); }));
+resetBattle();
+refreshCards(); syncSeg(); syncFloorSeg();
+document.fonts?.load('700 8px "Pixelify Sans"').catch(() => {});
+requestAnimationFrame(frame);
+</script>

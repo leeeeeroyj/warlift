@@ -1,0 +1,223 @@
+{
+ "gunship": {
+  "subjects": [
+   "helicopter",
+   "osprey"
+  ],
+  "picks": [
+   596404,
+   596396,
+   596416,
+   596393,
+   596391,
+   596428,
+   596442,
+   596415
+  ],
+  "browse": 64,
+  "chosen": 596404
+ },
+ "rival": {
+  "subjects": [
+   "helicopter",
+   "osprey"
+  ],
+  "picks": [
+   596409,
+   596422,
+   596430,
+   596429,
+   596443,
+   596398,
+   596421,
+   596408
+  ],
+  "browse": 64,
+  "chosen": 596409
+ },
+ "infantry": {
+  "subjects": [
+   "soldier",
+   "commando"
+  ],
+  "picks": [
+   1149476,
+   1149489,
+   1149530,
+   274632,
+   274642,
+   274647,
+   274662,
+   274677
+  ],
+  "browse": 64,
+  "chosen": 274632
+ },
+ "recon": {
+  "subjects": [
+   "armored car",
+   "dune buggy",
+   "army truck"
+  ],
+  "picks": [
+   33315,
+   33329,
+   33340,
+   33347,
+   33353,
+   33354,
+   34751,
+   34769
+  ],
+  "browse": 40,
+  "chosen": 33353
+ },
+ "tank": {
+  "subjects": [
+   "army tank"
+  ],
+  "picks": [
+   34522,
+   34529,
+   34535,
+   34540,
+   34557,
+   34562,
+   34569,
+   34601
+  ],
+  "browse": 96,
+  "chosen": 34562
+ },
+ "aa": {
+  "subjects": [
+   "missile turret",
+   "rocket launcher",
+   "cannon turret"
+  ],
+  "picks": [
+   787514,
+   787525,
+   787529,
+   787535,
+   787546,
+   787547,
+   787551,
+   787552
+  ],
+  "browse": 40,
+  "chosen": 787514
+ },
+ "hq": {
+  "subjects": [
+   "fortress",
+   "barracks",
+   "wooden fort"
+  ],
+  "picks": [
+   67708,
+   67725,
+   67729,
+   483679,
+   483695,
+   483689,
+   483699,
+   67711
+  ],
+  "browse": 40,
+  "chosen": 67708
+ },
+ "enemyHq": {
+  "subjects": [
+   "fortress",
+   "barracks",
+   "wooden fort"
+  ],
+  "picks": [
+   483695,
+   483679,
+   483689,
+   483699,
+   67708,
+   67725,
+   67729,
+   67711
+  ],
+  "browse": 40,
+  "chosen": 67711
+ },
+ "outpost": {
+  "subjects": [
+   "radar dish",
+   "watchtower",
+   "sandbag wall"
+  ],
+  "picks": [
+   982217,
+   982218,
+   982215,
+   1355545,
+   1355549,
+   1052812,
+   1052814,
+   1355569
+  ],
+  "browse": 40,
+  "chosen": 1355569
+ },
+ "crate": {
+  "subjects": [
+   "supply crate",
+   "airdrop crate",
+   "ammo crate"
+  ],
+  "picks": [
+   1231842,
+   1231832,
+   1231854,
+   7243,
+   7255,
+   7268,
+   14646,
+   7234
+  ],
+  "browse": 40,
+  "chosen": 7255
+ },
+ "trees": {
+  "subjects": [
+   "pine tree",
+   "oak tree"
+  ],
+  "picks": [
+   915801,
+   915817,
+   915825,
+   915826,
+   915811,
+   835077,
+   835105,
+   915792
+  ],
+  "browse": 48,
+  "chosen": 915801
+ },
+ "rocks": {
+  "subjects": [
+   "rock cluster",
+   "boulder"
+  ],
+  "picks": [
+   1014986,
+   1015005,
+   1015006,
+   1015019,
+   1015026,
+   1015027,
+   127916,
+   127921
+  ],
+  "browse": 48,
+  "chosen": 1015005
+ }
+}
