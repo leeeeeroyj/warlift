@@ -9,6 +9,8 @@ export interface ControlState {
   fire: boolean;
   /** Held: a tap and a hold do different things. */
   grab: boolean;
+  /** Edge: GRAB went down since the last read, however short the press. */
+  grabPressed: boolean;
   /** Where the mouse is aiming while it fires, in canvas px; null otherwise. */
   pointer: { x: number; y: number } | null;
   /** The controller's right stick, if pushed: aims and fires. */
@@ -46,6 +48,8 @@ export class Controls {
    * (easy on a slow device) would be lost; these are kept until the next frame reads them.
    */
   private presses = new Set<string>();
+  /** A right click since the last read (a click can be shorter than a frame too). */
+  private rightClick = false;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.keys = scene.input.keyboard!.addKeys('LEFT,RIGHT,UP,DOWN,A,D,W,S,SPACE,Z,J,X,K,SHIFT') as Controls['keys'];
@@ -53,7 +57,10 @@ export class Controls {
       if (!e.repeat) this.presses.add(e.code);
     });
     scene.input.mouse?.disableContextMenu();
-    scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => (this.device = p.wasTouch ? 'touch' : 'kbm'));
+    scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      this.device = p.wasTouch ? 'touch' : 'kbm';
+      if (!p.wasTouch && p.rightButtonDown()) this.rightClick = true;
+    });
   }
 
   /** The first connected controller, if the browser has seen one (it needs a button press first). */
@@ -80,6 +87,8 @@ export class Controls {
     let grab = k.X.isDown || k.K.isDown || k.SHIFT.isDown || (mouse && pointer.rightButtonDown());
     let confirm = just('Enter', 'NumpadEnter', 'Space');
     let back = just('Escape');
+    let grabPressed = just('KeyX', 'KeyK', 'ShiftLeft', 'ShiftRight') || this.rightClick;
+    this.rightClick = false;
     let mute = just('KeyM');
     let pause = just('KeyP');
     if (move.x || move.y || fire || grab || confirm || back || mute || pause) this.device = 'kbm';
@@ -109,6 +118,7 @@ export class Controls {
       }
       fire ||= down.has(BTN.A) || trigger || !!stick;
       grab ||= down.has(BTN.B) || down.has(BTN.X) || down.has(BTN.RB);
+      grabPressed ||= edges.has(BTN.B) || edges.has(BTN.X) || edges.has(BTN.RB);
       confirm ||= edges.has(BTN.A) || edges.has(BTN.START);
       back ||= edges.has(BTN.BACK);
       mute ||= edges.has(BTN.Y);
@@ -121,6 +131,6 @@ export class Controls {
       move.y /= len;
     }
     const aim = mouseFire ? { x: pointer.x, y: pointer.y } : null;
-    return { move, fire, grab, pointer: aim, stick, confirm, back, mute, pause, device: this.device };
+    return { move, fire, grab, grabPressed, pointer: aim, stick, confirm, back, mute, pause, device: this.device };
   }
 }

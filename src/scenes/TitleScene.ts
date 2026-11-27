@@ -6,6 +6,7 @@ import { Effects } from '../effects';
 import { GunshipView } from '../gunship';
 import { VALLEY } from '../maps';
 import { Ground } from '../terrain';
+import { restoreMute } from '../synth';
 import { label } from '../text';
 import { fitCamera, reducedMotion } from '../view';
 import { placeWorld, STRIPS, worldFor, type World } from '../world';
@@ -37,6 +38,7 @@ export class TitleScene extends Phaser.Scene {
     this.leaving = false;
     this.clock = 0;
     this.still = reducedMotion();
+    restoreMute(this);
     fitCamera(this, RENDER_SCALE);
     this.controls = new Controls(this);
     this.world = worldFor(this, VALLEY);
@@ -59,19 +61,19 @@ export class TitleScene extends Phaser.Scene {
     keep(label(this, cx + 2, 24, 'WARLIFT', 48, '#0b0d0b', { title: true, align: 'center' }).setAlpha(0.6));
     keep(label(this, cx, 22, 'WARLIFT', 48, TEXT.brass, { title: true, align: 'center' }));
     text(cx, 78, 'FLY IT IN.  DROP IT.  TAKE THE GROUND.', 8, TEXT.ink);
-    this.start = text(cx, 112, '> START <', 14, TEXT.brass).setInteractive({ useHandCursor: true });
+    this.start = text(cx, 100, '> START <', 14, TEXT.brass).setInteractive({ useHandCursor: true });
     this.start.on('pointerdown', () => this.begin());
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    text(cx, 132, touch ? 'TAP START' : 'PRESS ENTER OR A, OR CLICK START', 7, TEXT.dim);
+    text(cx, 119, touch ? 'TAP START' : 'PRESS ENTER OR A, OR CLICK START', 7, TEXT.dim);
 
     const column = (x: number, title: string, keys: string, actions: string) => {
-      text(x, 150, title, 7, TEXT.brass);
-      keep(label(this, x - 3, 162, keys, 7, TEXT.ink, { align: 'right' }));
-      keep(label(this, x + 3, 162, actions, 7, TEXT.dim));
+      text(x, 136, title, 7, TEXT.brass);
+      keep(label(this, x - 3, 147, keys, 7, TEXT.ink, { align: 'right' }));
+      keep(label(this, x + 3, 147, actions, 7, TEXT.dim));
     };
-    column(120, 'KEYBOARD + MOUSE', 'ARROWS / WASD\nZ / SPACE / CLICK\nESC', 'FLY\nFIRE\nTITLE');
-    column(300, 'CONTROLLER', 'L-STICK / D-PAD\nA / RT / R-STICK\nBACK', 'FLY\nFIRE\nTITLE');
-    this.padStatus = text(cx, 208, '', 7, TEXT.dim);
+    column(120, 'KEYBOARD + MOUSE', 'ARROWS / WASD\nZ / SPACE / CLICK\nX / SHIFT / R-CLICK\nM\nESC', 'FLY\nFIRE\nGRAB\nSOUND\nTITLE');
+    column(300, 'CONTROLLER', 'L-STICK / D-PAD\nA / RT / R-STICK\nB / X / RB\nY\nBACK', 'FLY\nFIRE\nGRAB\nSOUND\nTITLE');
+    this.padStatus = text(cx, 212, '', 7, TEXT.dim);
 
     const uiCam = this.cameras.add(0, 0, WIDTH * RENDER_SCALE, HEIGHT * RENDER_SCALE).setZoom(RENDER_SCALE).centerOn(WIDTH / 2, HEIGHT / 2);
     this.cameras.main.ignore(ui);

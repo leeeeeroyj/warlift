@@ -96,8 +96,12 @@ export class Effects {
     this.add({ x, y, max: secs, size0: r0, size1: r1, alpha0: alpha, colors: [color], shape: 'ring', layer });
   }
 
-  /** The flash at a gun's muzzle: a hot core and a short burst along the shot. */
-  muzzle(x: number, y: number, z: number, dx: number, dy: number) {
+  /** The flash at a gun's muzzle: a hot core and a short burst along the shot. A rifle's is a single spark. */
+  muzzle(x: number, y: number, z: number, dx: number, dy: number, small = false) {
+    if (small) {
+      this.add({ x: x + dx * 3, y: y + dy * 3, z, max: 0.05, size0: 1, size1: 1, alpha0: 0.9, colors: [0xfff3c4], shape: 'square', layer: 'glow' });
+      return;
+    }
     this.add({ x, y, z, max: 0.06, size0: 3, size1: 1, alpha0: 1, colors: [0xfff3c4], layer: 'glow' });
     for (let i = 0; i < 3; i++) this.add({ x, y, z, vx: dx * rand(80, 140) + rand(-20, 20), vy: dy * rand(80, 140) + rand(-20, 20), max: 0.07, size0: 2, size1: 1, colors: [0xffc65a], shape: 'streak', layer: 'glow' });
   }
@@ -140,6 +144,18 @@ export class Effects {
     for (let i = 0; i < 9 * s; i++) this.add({ x: x + rand(-4, 4), y: y + rand(-3, 3), z: rand(6, 14), vx: rand(-10, 10), vy: rand(-6, 6), vz: rand(10, 24), drag: 0.6, wind: 1, max: rand(1.6, 2.8), size0: rand(3, 5) * s, size1: rand(9, 14) * s, alpha0: 0.65, colors: SMOKE, layer: 'high' });
     this.decal(x, y, s);
     this.fires.push({ x, y, t: 3.5 * s, rate: 22 * s, acc: 0 });
+  }
+
+  /** A unit going down: a burst of dirt and bits, a puff of smoke and a small ring, but no fire. */
+  casualty(x: number, y: number, ground: number) {
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2, sp = rand(10, 30);
+      this.add({ x, y, z: rand(1, 4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: rand(4, 12), drag: 0.85, wind: 0.5, max: rand(0.5, 0.9), size0: rand(1.5, 2.5), size1: rand(3, 5), alpha0: 0.6, colors: [dust(ground)] });
+    }
+    for (let i = 0; i < 6; i++) this.add({ x, y, z: 3, vx: rand(-30, 30), vy: rand(-18, 18), vz: rand(30, 70), grav: 220, max: rand(0.6, 1), size0: 1, size1: 1, alpha0: 1, alpha1: 1, colors: [pickOne([0x2b2622, 0x4a4a3a, 0x6a5a45])], shape: 'square', bounce: 0.3 });
+    for (let i = 0; i < 3; i++) this.add({ x: x + rand(-2, 2), y, z: rand(3, 6), vz: rand(6, 12), drag: 0.6, wind: 1, max: rand(0.9, 1.4), size0: 2, size1: rand(5, 7), alpha0: 0.5, colors: SMOKE, layer: 'high' });
+    this.add({ x, y, z: 3, max: 0.08, size0: 3, size1: 2, alpha0: 0.8, colors: [0xffe3a0], layer: 'glow' });
+    this.ring(x, y, 0xeef0e6, 2, 12, 0.3, 'low', 0.6);
   }
 
   /** A column of smoke that never stops: burning wrecks. */

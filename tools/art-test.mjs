@@ -12,7 +12,9 @@ await until(() => evaluate(`!!(window.__warlift && __warlift.scene.isActive('tit
 await sleep(1500);
 await shot('1-title');
 await tap('Enter');
-await until(() => evaluate(`__warlift.scene.isActive('battle')`));
+await until(() => evaluate(`__warlift.scene.isActive('battle') && !!${battle}.war`));
+// No enemy waves: the cannon's 30° targeting would land rounds on them.
+await evaluate(`${battle}.war.nextWave = 1e9`);
 await sleep(800);
 
 // Scenery: plenty of it, standing only on open ground (camps and outposts may stand on their pads), drawn in ground order.
@@ -44,8 +46,10 @@ await up('ArrowRight');
 // The cannon fires the way the gunship last flew, and every round lands within range.
 await put(700, 120);
 await evaluate(`Object.assign(${battle}.craft, { aim: { x: 1, y: 0 } })`);
+// The most rounds in flight at once, read every frame in the page (polling from here can miss a short overlap).
+await evaluate(`(() => { const s = ${battle}; window.__most = 0; s.events.on('postupdate', () => (__most = Math.max(__most, s.rounds.length))); })()`);
 await down('z');
-const firing = await until(async () => { const n = await evaluate(`${battle}.rounds.length`); return n >= 2 && n; }, 4000).catch(() => 0);
+const firing = await until(async () => { const n = await evaluate(`__most`); return n >= 2 && n; }, 4000).catch(() => 0);
 await sleep(150);
 await shot('4-firing');
 await up('z');

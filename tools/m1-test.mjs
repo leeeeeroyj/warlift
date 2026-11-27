@@ -26,7 +26,7 @@ await until(() => evaluate(`__warlift.scene.isActive('battle') && __warlift.scen
 await sleep(800);
 const state = () => evaluate(`(() => { const s = ${battle}; return { ...s.craft, view: s.view(), camF: { ...s.camF }, time: s.time.now }; })()`);
 const s0 = await state();
-check('battle and HUD start, gunship beside your HQ', Math.abs(s0.x - 144) < 1 && Math.abs(s0.y - 320) < 1, JSON.stringify(s0));
+check('battle and HUD start, gunship over your helipad', Math.abs(s0.x - 124) < 1 && Math.abs(s0.y - 330) < 1, JSON.stringify(s0));
 await shot('2-battle');
 
 // Eight directions from the middle of the map: each push moves the gunship that way at full speed, and it turns to

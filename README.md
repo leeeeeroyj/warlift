@@ -14,7 +14,7 @@ A top-down action-strategy game: fly a heavy-lift gunship over a contested valle
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![Warlift: the Kestrel gunship fires tracer rounds at a fuel dump, which bursts into a fireball, while its rotor wash kicks up a trail of dust. Two dense pine woods, a smoking wreck and a sandbagged watchtower outpost surround it on The Valley's grassland, with the map of the whole valley in the top-right corner](docs/screenshot.png)
+![Warlift: the Kestrel gunship carries a rifle squad on its winch toward the sandbagged watchtower at the crossroads in the middle of The Valley, where one of your squads stands in its pale ring while a ring of pips fills as it takes the outpost. Three enemy squads, each on a dark plate under a black diamond, close in from the right. The top bar shows credits, score, both HQs and the gunship's armour, with the map of the whole valley in the corner](docs/screenshot.png)
 
 </div>
 
@@ -22,18 +22,25 @@ A top-down action-strategy game: fly a heavy-lift gunship over a contested valle
 
 Warlift is an original arcade game inspired by the mechanics of Technosoft's 1989 game *Herzog Zwei*. The game is being built in the open; this is how it plays today.
 
+- **Fly it in, drop it, take the ground.** Buy a rifle squad on your pad, carry it on the winch, and drop it near an outpost: it walks in and takes it. Every outpost you hold adds to your income, and the deeper into enemy ground, the more it scores. Lift a squad back up to put it somewhere better.
+- **The enemy comes to you.** Enemy squads march out from their HQ to take outposts. Your cannon and your own squads stop them, and everything destroyed drops a supply crate worth credits to whoever flies over it first. Each HQ has a roof gun that shows a white light just before it fires.
 - **One gunship over a whole valley.** The Valley is four screens wide and three tall: your HQ camp at the left end, the enemy's at the right, seven sandbagged outposts between them joined by dirt tracks, dense woods, rock fields, ponds and a no-man's-land of craters, tank traps and burning wrecks.
 - **A cannon with some kick.** Tracer rounds arc down from the gunship and stop on whatever they hit: dust off the ground, splashes on water, splinters off trees, sparks off steel. Fuel drums go up in a fireball and set off the drums beside them, leaving a scorch mark and a fire.
 - **A valley that's alive.** Rotor wash throws up dust (spray over water), cloud shadows drift across on the wind, ponds glint and wrecks smoke. Everything is drawn as whole pixels, so the effects sit with the pixel art.
 - **A camera that looks ahead.** The view leads the gunship the way it's flying, so you see what you're heading into.
-- **Read by shape, not colour.** Your HQ stands on a round pale pad and the enemy's on a square dark one. On the map in the corner, yours is a white cross, theirs a black square and the outposts hollow squares.
+- **Read by shape, not colour.** Your squads stand in a hollow pale ring; the enemy's stand on a square dark plate under a black diamond and are drawn darker. Outposts fly a pale pennant (yours), a dark square flag with a cross (theirs) or a bare pole. On the map in the corner, yours are white crosses and dots, theirs black squares and dots.
+- **A band in the machine.** The sound is synthesised live: FM drums and slap bass that bring in guitar stabs when the enemy is close, and a sound for every shot, buy, drop, capture and hit. M turns it off, and the game remembers.
 - **Drawn in code.** The ground, its tracks, ponds and shell craters are pixel art generated when the game loads, and the scenery is placed from each map's seed.
 
 ## How to play
 
-Press START on the title and you take off beside your HQ. Fly anywhere on the map; the edges stop you. Hold fire to shoot: the cannon fires the way you last flew, or toward the mouse pointer, or wherever the right stick points. There's nothing to fight yet, but the fuel dumps out in the open are worth a burst. The map in the top-right corner shows the whole valley, with a box round what's on screen and a blinking dot for your gunship. Esc (or Back on a controller) returns to the title.
+Press START on the title and you start over your helipad. Tap GRAB on your HQ's pad (or an outpost you hold) to buy a rifle squad for 10 credits, fly it out (a load slows you down), and tap GRAB again to drop it: it walks to the nearest outpost that isn't yours and takes it in 3 seconds, or 1.5 with two squads, as long as no enemy is within reach. An enemy outpost drains to neutral first. Tap GRAB over one of your squads to lift it.
 
-If your system asks for reduced motion, the view never shakes, the gunship doesn't bob, the clouds hold still, the water doesn't twinkle and the title's view stays put.
+Hold fire to shoot: the cannon fires the way you last flew, finding any enemy within 30° of that, or toward the mouse pointer, or wherever the right stick points. Fuel drums explode. Fly over a crate to take its credits.
+
+Your gunship has five armour. The HQ guns can hit it; over your own pads it mends a hit every 1.5 seconds. If it goes down you lose what you were carrying and are back over the helipad three seconds later. Destroy the enemy HQ to win; lose yours and the battle's over. The top bar shows your credits and income, your score, both HQs and your armour; the map in the corner shows the whole valley. Esc (or Back on a controller) returns to the title.
+
+If your system asks for reduced motion, the view never shakes, the gunship and crates don't bob, squads don't bounce as they walk, the clouds hold still, the water doesn't twinkle and the title's view stays put.
 
 ## Controls
 
@@ -41,6 +48,8 @@ If your system asks for reduced motion, the view never shakes, the gunship doesn
 | --- | --- | --- |
 | Fly | Arrows or W A S D | Left stick or D-pad |
 | Fire | Z, Space or J, or hold the left mouse button to aim at the pointer | A or RT, or push the right stick to aim and fire |
+| Grab: buy, drop, lift | X, K or Shift, or right-click | B, X or RB |
+| Sound on or off | M | Y |
 | Start | Enter or Space, or click **START** | A or Start |
 | Back to the title | Esc | Back |
 
@@ -63,13 +72,16 @@ Every push to `main` builds the game and deploys it to GitHub Pages.
 ```
 src/
   main.ts            game setup and fonts
-  config.ts          tunables: sizes, flight, camera, cannon, effects, colours, sprite facings
+  config.ts          tunables: sizes, flight, camera, cannon, effects, units, rules, colours, sprite facings
+  war.ts             the ground war: units, orders, outposts, HQs, shots, crates, credits, score, waves
   maps.ts            each operation's map: HQs, outposts, tracks, woods, rocks, ponds and wrecks
   terrain.ts         bakes a map's ground once as pixel art
   world.ts           places the scenery and stands it up, sorted by depth
   effects.ts         particles, scorch marks and screen shake
   atmosphere.ts      cloud shadows, water glints and wreck smoke
-  gunship.ts         the gunship's sprite, rim, shadow and rotor
+  gunship.ts         the gunship's sprite, rim, shadow, rotor and winch
+  synth.ts           FM voices and noise on Web Audio, and the mute setting
+  sfx.ts, music.ts   the sound effects and the battle loop
   controls.ts        keyboard, mouse and gamepad input
   text.ts            crisp text in the game's fonts
   view.ts            camera fitting and the reduced-motion check
