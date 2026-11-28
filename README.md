@@ -14,30 +14,19 @@ A top-down action-strategy game: fly a heavy-lift gunship through four operation
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![Warlift: at the crossroads in the middle of The Valley, the Kestrel gunship hovers with a scout car on its winch while your rifle squads, each in a pale ring under a pennant, take the sandbagged outpost and a ring of pips fills round it. Your tank and a second scout car come up behind. On the right, enemy squads and a tank stand on dark plates under black diamonds, and an enemy SAM site shows a ! with a dotted ring round it: it's about to fire at the gunship. The top bar shows credits, score, both HQs, armour and fuel, with the map of the whole valley in the corner](docs/screenshot.png)
+![Warlift: at the crossroads in the middle of The Valley, the Kestrel gunship hovers with a scout car on its winch while three of your rifle squads, each in a pale ring, take the sandbagged outpost and a ring of pips fills round it. Your tank shows PUSH's arrowhead and your scout car PATROL's ring. Above, the enemy's Viper gunship closes in under a black diamond with a squad on its winch, a tracer round in the air, and an enemy SAM site shows a ! and a dotted ring: it's about to fire at your gunship. On the right, enemy squads and a tank stand on dark plates under black diamonds, with a blast going up among them. The top bar shows the operation, credits, score and HI, both HQs, armour, fuel, the ceasefire clock and the speaker and pause buttons, with the map of the whole valley in the corner and the outposts each side holds counted under it](docs/screenshot.png)
 
 </div>
 
 ## About
 
-Warlift is an original arcade game inspired by the mechanics of Technosoft's 1989 game *Herzog Zwei*. The game is being built in the open; this is how it plays today.
+Warlift is an original arcade game inspired by the mechanics of Technosoft's 1989 game *Herzog Zwei*.
 
 - **Fly it in, drop it, take the ground.** Buy a unit on your pad, carry it on the winch, and drop it where the fight is. Rifle squads take outposts; every outpost you hold adds to your income, and the deeper into enemy ground, the more it scores. Lift a unit back up to put it somewhere better.
 - **Four units, four orders, one button.** Tap GRAB for the usual thing. Hold it and time slows to a third while a wheel opens round the gunship: point at a rifle squad, a scout car, a tank or a SAM site to buy, or at PUSH, PATROL, HOLD or TAKE to drop with that order.
-- **Warned first.** Tanks flash white before they fire, and a SAM site shows a ! and a dotted ring of its reach before it launches at your gunship, so moving off makes it miss. Each HQ has a roof gun that shows a white light just before it fires.
-- **A rival in the air.** The enemy commander flies the Viper, a gunship like yours: it buys units on its pads with its own credits, carries them out, drops them with orders, races you for supply crates and duels you when you're close. Shoot it down for 500, or 1,000 while it's carrying.
-- **Four operations, one run.** The Valley, Dust Bowl, Frostline and Iron Gate, each with its own ground and layout, and a sharper enemy commander each time: a faster Viper, better plans and a little more income, never more armour. Win one and the next begins with your score carried over.
-- **Every battle ends.** Destroy the enemy HQ to win, or hold more outposts at the ceasefire six minutes in.
-- **Cover matters.** Units walk round woods, rock fields and ponds, and woods and rocks stop rifle and tank fire.
-- **Big battlefields.** Each map is four screens wide and three tall: your HQ camp at the left end, the enemy's at the right, seven sandbagged outposts between them joined by dirt tracks, woods, rock fields, ponds and a no-man's-land of craters, tank traps and burning wrecks. Grassland, desert, snow and scorched earth each grow their own scenery.
-- **A cannon with some kick.** Tracer rounds arc down from the gunship and stop on whatever they hit: dust off the ground, splashes on water, splinters off trees, sparks off steel. Fuel drums go up in a fireball and set off the drums beside them, leaving a scorch mark and a fire. Scout cars, tanks and SAM sites blow up when they're destroyed.
-- **A valley that's alive.** Rotor wash throws up dust (spray over water), cloud shadows drift across on the wind, ponds glint and wrecks smoke. Everything is drawn as whole pixels, so the effects sit with the pixel art.
-- **A camera that looks ahead.** The view leads the gunship the way it's flying, so you see what you're heading into.
-- **Read by shape, not colour.** Your units stand in a hollow pale ring and show their order when you fly near (an arrowhead for PUSH, a ring for PATROL, a square for HOLD, a pennant for TAKE); the enemy's stand on a square dark plate under a black diamond and are drawn darker. Outposts fly a pale pennant (yours), a dark square flag with a cross (theirs) or a bare pole. On the map in the corner, yours are white crosses and dots, theirs black squares and dots.
-- **A band in the machine.** The sound is synthesised live. Each operation has its own riff and tempo, from 144 BPM in The Valley to 156 at Iron Gate, and the title has its own theme. The music follows the fight: drums and slap bass always, guitar stabs when the enemy is near, a lead guitar when you're trading fire, and an alarm bell while your HQ is under attack, each coming in on the next bar. There's a sound for every shot, buy, drop, capture, hit and menu step. M or the speaker turns it all off, and the game remembers.
-- **Eyes in the back of your head.** When the Viper is out of sight, a chevron at the edge of the view points at it, with its diamond beside it; a double chevron points at whatever is attacking your HQ, and the top bar says YOUR HQ !.
-- **It plays itself.** Add `?attract` to the address and Warlift runs a silent demo: the enemy's planner flies your gunship through the real wheel, opening mid-fight on a different start each time. It's what Arcadia's cabinet screen shows.
-- **Drawn in code.** The ground, its tracks, ponds and shell craters are pixel art generated when the game loads, and the scenery is placed from each map's seed.
+- **A rival in the air.** The enemy commander flies the Viper, a gunship like yours, by your rules: it buys with its own credits on its own pads, carries units out, races you for supply crates and duels you when you're close. It gets sharper over four operations (The Valley, Dust Bowl, Frostline and Iron Gate) but never gets more armour, and every battle ends: destroy the enemy HQ, or hold more outposts at the ceasefire six minutes in.
+- **A battlefield with weight.** Each map is four screens wide, with seven sandbagged outposts between the two HQs, woods and rocks that stop fire, and its own ground and scenery, all drawn as pixel art when the game loads. Tracer rounds kick up dust, splash in ponds and spark off steel; fuel drums go up in chains; rotor wash raises dust, cloud shadows drift past and wrecks smoke. The camera leads the way you fly.
+- **A band in the machine.** The music is synthesised live and follows the fight: each operation has its own riff and tempo, from 144 BPM in The Valley to 156 at Iron Gate, with drums and slap bass always, guitar stabs when the enemy is near, a lead when you're trading fire, and an alarm bell while your HQ is under attack, each coming in on the next bar. There's a sound for every shot, buy, drop, capture, hit and menu step.
 
 ## How to play
 
@@ -45,7 +34,11 @@ Press START on the title and you start over your helipad. Tap GRAB on your HQ's 
 
 Hold GRAB instead of tapping it and the battle slows to a third while a wheel opens. On a pad it offers four units: up a rifle squad (10 credits), right a scout car (20), down a tank (40), left a SAM site (25). With a load it offers four orders: up PUSH (march on the nearest enemy outpost, or their HQ if that's nearer), right PATROL (circle your nearest outpost and chase off anything that comes close), down HOLD (stay here), left TAKE (take the nearest outpost that isn't yours). Point with the arrows, the stick, or by dragging the mouse with the right button held, then let go; let go without pointing and nothing happens. A tap buys whatever you bought last, and drops a unit on its usual order: TAKE for rifle squads, PATROL for scout cars, PUSH for tanks and HOLD for SAM sites.
 
-Rifle squads are the only units that take outposts. Scout cars are fast and fire on the move. Tanks are slow and tough, and their shells do double damage to an HQ. SAM sites are the only units that fire at the air.
+Rifle squads are the only units that take outposts. Scout cars are fast and fire on the move. Tanks are slow and tough, and their shells do double damage to an HQ. SAM sites are the only units that fire at the air. Units walk round woods, rock fields and ponds, and woods and rocks stop rifle and tank fire.
+
+Danger is warned first. A tank flashes white before it fires; a SAM site shows a ! and a dotted ring of its reach before it launches at your gunship, so moving off makes it miss; and each HQ's roof gun shows a white light just before it fires.
+
+The sides are told apart by shape, not colour. Your units stand in a hollow pale ring and show their order when you fly near (an arrowhead for PUSH, a ring for PATROL, a square for HOLD, a pennant for TAKE); the enemy's stand on a square dark plate under a black diamond and are drawn darker. Outposts fly a pale pennant (yours), a dark square flag with a cross (theirs) or a bare pole. On the map in the corner, yours are white crosses and dots, theirs black squares and dots.
 
 Hold fire to shoot: the cannon fires the way you last flew, finding any enemy within 30° of that, or toward the mouse pointer, or wherever the right stick points. Fuel drums explode. Fly over a crate to take its credits.
 
@@ -63,7 +56,9 @@ Destroy the enemy HQ to win the operation; lose yours and you lose it. If neithe
 | A hit on the enemy HQ | 10 a point of damage |
 | An operation won | 5,000, plus 1,000 an outpost held and 5 a second left on the clock |
 
-Your best score is kept in the browser and shown as HI on the title and in the top bar. The top bar also shows the operation, your credits and income, both HQs, your armour, your fuel and the ceasefire clock, with the speaker and pause buttons at the right; the map in the corner shows the whole battlefield, with the outposts each side holds counted under it. P, Esc, Start or the pause button pauses (so does switching to another tab); from the pause panel, P, Start or Enter resumes and Esc or Back goes to the title.
+Your best score is kept in the browser and shown as HI on the title and in the top bar. The top bar also shows the operation, your credits and income, both HQs, your armour, your fuel and the ceasefire clock, with the speaker and pause buttons at the right; the map in the corner shows the whole battlefield, with the outposts each side holds counted under it. When the Viper is out of sight, a chevron at the edge of the view points at it, with its diamond beside it; a double chevron points at whatever is attacking your HQ, and the top bar says YOUR HQ !. M or the speaker turns the sound off, and the game remembers. P, Esc, Start or the pause button pauses (so does switching to another tab); from the pause panel, P, Start or Enter resumes and Esc or Back goes to the title.
+
+Add `?attract` to the address and Warlift plays itself: a silent demo in which the enemy's planner flies your gunship, opening mid-fight on a different start each time.
 
 If your system asks for reduced motion, the view never shakes or flashes, explosions throw fewer sparks, nothing in the top bar blinks, the gunship and crates don't bob, units don't bounce as they walk, a tank about to fire turns steady white instead of flashing, SAM sites don't hop, the clouds hold still, the water doesn't twinkle and the title's view stays put.
 
@@ -132,6 +127,7 @@ tools/balance-probe.mjs  the planner against the Viper in every operation, for b
 
 - **Sprites:** from the CC0 [Angais/pixel-art-atlas-1.4m](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) collection of AI-generated pixel art, found with [Pixel Search](https://huggingface.co/spaces/cfahlgren1/pixel-search).
 - **Fonts:** [Black Ops One](https://fonts.google.com/specimen/Black+Ops+One) by the Black-Ops Project Authors and [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) by the Pixelify Sans Project Authors (both SIL Open Font License).
+- **Music and sound:** composed in code for the game.
 - **Engine:** [Phaser](https://phaser.io/).
 - **Inspiration:** Technosoft's *Herzog Zwei*. Warlift is an original game and isn't affiliated with or endorsed by the original's rights holders.
 
