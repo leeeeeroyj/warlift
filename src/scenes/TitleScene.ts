@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ATTRACT, attractSeed } from '../attract';
 import { Atmosphere } from '../atmosphere';
 import { COLORS, EFFECTS, HEIGHT, RENDER_SCALE, SPRITES, TEXT, WIDTH } from '../config';
 import { Controls } from '../controls';
@@ -41,6 +42,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    // A demo goes straight into play, once the sprites are loaded.
+    if (ATTRACT) return void this.scene.start('battle', { attract: attractSeed() });
     this.leaving = false;
     this.clock = 0;
     this.still = reducedMotion();

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DEMO_SECS, demoFor, seeded } from '../attract';
 import { Atmosphere } from '../atmosphere';
 import {
   ARMOUR, BUY, CAMERA, CANNON, CEASEFIRE, COLORS, EFFECTS, FACING, FUEL, GUNSHIP, OPERATIONS, ORDERS, RENDER_SCALE, RULES,
@@ -90,6 +91,8 @@ export interface BattleStart {
   score?: number;
   /** Continued after a lost operation: the run can't set a high score. */
   continued?: boolean;
+  /** A demo's seed: attract mode. */
+  attract?: number;
 }
 
 /** Seconds from the end of an operation to its panel, and then before the panel takes input. */
@@ -119,6 +122,16 @@ const PALE = 0xeef0e6, SOOT = 0x24231f, BLACK = 0x0b0d0b, EDGE = 0xd8dccd;
  * winches, every effect, the ceasefire, pause, and the panel when it ends.
  */
 export class BattleScene extends Phaser.Scene {
+  /** Demos started since the page loaded (the attract test counts them). */
+  static demos = 0;
+  /** A demo's seed in attract mode; undefined in a real game. */
+  attract: number | undefined;
+  /** A demo has played its unseen preroll and is showing. */
+  demoReady = false;
+  /** Wall-clock seconds a demo has shown. */
+  private demoTime = 0;
+  /** In a demo, a buy or a drop the pilot makes through the real wheel: hold GRAB, point, let go. */
+  private gesture: { kind: 'buy' | 'order'; sel: number; t: number } | null = null;
   map!: MapDef;
   world!: World;
   war!: War;
@@ -181,7 +194,13 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create(data: BattleStart = {}) {
-    this.operation = Phaser.Math.Clamp(data.operation ?? 0, 0, MAPS.length - 1);
+    this.attract = data.attract;
+    const demo = this.attract !== undefined ? demoFor(this.attract) : null;
+    this.demoReady = !demo;
+    this.demoTime = 0;
+    this.gesture = null;
+    // A page of demos stays on its first operation (each demo varies the start and the pilots), so nothing builds up.
+    this.operation = Phaser.Math.Clamp(demo ? (data.operation ?? demo.operation) : (data.operation ?? 0), 0, MAPS.length - 1);
     this.continued = data.continued ?? false;
     this.map = MAPS[this.operation];
     this.clock = 0;
@@ -210,7 +229,7 @@ export class BattleScene extends Phaser.Scene {
     cam.setViewport(0, TOP * RENDER_SCALE, WIDTH * RENDER_SCALE, VIEW_H * RENDER_SCALE).setZoom(RENDER_SCALE);
     cam.setBackgroundColor(COLORS.night);
 
-    this.world = worldFor(this, this.map);
+    this.world = worldFor(this, this.map, !!demo);
     this.props = placeWorld(this, this.world);
     this.effects = new Effects(this, this.still);
     this.atmosphere = new Atmosphere(this, this.world, this.effects, this.still);
@@ -228,23 +247,38 @@ export class BattleScene extends Phaser.Scene {
 
     this.craft = makeCraft(YOU, this.war.hqs[YOU].pad);
     this.viper = makeCraft(ENEMY, this.war.hqs[ENEMY].pad, op.speed);
-    this.commander = new Commander(ENEMY, op);
+    this.commander = new Commander(ENEMY, op, demo ? seeded(this.attract! + 1) : Math.random);
     this.gunship = new GunshipView(this);
     this.viperView = new GunshipView(this, 'rival', 7990, true);
-    this.controls = new Controls(this);
+    // A demo has no input plugins: the pilot flies your gunship instead.
+    if (!demo) this.controls = new Controls(this);
+    else {
+      BattleScene.demos++;
+      this.pilot = new Commander(YOU, PILOT, seeded(this.attract!));
+      // The demo pilot gets the commander's income too, so it never sits on a pad waiting for credits.
+      this.war.bonus[YOU] = 1;
+    }
     this.placeCamera(true);
     this.gunship.draw(this.craft.x, this.craft.y, this.craft.face, 0, 0, this.still);
 
+    // A demo opens mid-fight: the first part of the battle plays unseen.
+    if (demo) {
+      this.simulate(demo.preroll);
+      // Then on until your gunship is near the enemy (up to 30 s more), so the demo opens on a fight.
+      for (let t = 0; t < 30 && !this.over && !this.nearFight(); t += 1 / 30) this.simulate(1 / 30);
+      this.demoReady = true;
+      this.placeCamera(true);
+    }
     this.scene.launch('hud');
-    this.music.start();
+    if (!demo) this.music.start();
     // Hiding the tab pauses the battle, and so does turning a phone upright.
     const hidden = () => {
-      if (document.hidden && !this.paused && !this.over && !this.simulating) this.setPaused(true);
+      if (document.hidden && !this.paused && !this.over && !this.simulating && this.attract === undefined) this.setPaused(true);
     };
     document.addEventListener('visibilitychange', hidden);
     const portrait = window.matchMedia?.('(orientation: portrait) and (pointer: coarse)');
     const turned = () => {
-      if (portrait?.matches && !this.paused && !this.over && !this.simulating) this.setPaused(true);
+      if (portrait?.matches && !this.paused && !this.over && !this.simulating && this.attract === undefined) this.setPaused(true);
     };
     portrait?.addEventListener('change', turned);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -259,9 +293,11 @@ export class BattleScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const real = Math.min(0.05, delta / 1000);
-    // The touch stick and GRAB show only while flying.
-    touchControls.show(!this.paused && !this.over && !this.simulating);
+    // The touch stick and GRAB show only while flying, and never in a demo.
+    touchControls.show(!this.paused && !this.over && !this.simulating && this.attract === undefined);
     touchControls.render();
+    // A demo's length is on the wall clock, which headless runs (slower than real time) don't stretch.
+    if (this.attract !== undefined) return this.demoUpdate(real, delta / 1000);
     const input = this.controls.read();
     if (input.mute) toggleMute(this);
     if (this.paused) {
@@ -295,8 +331,10 @@ export class BattleScene extends Phaser.Scene {
     this.clock += dt;
     c.cool -= dt;
     v.cool -= dt;
-    if (c.down > 0) this.downTime(c, dt);
-    else if (this.pilot) this.command(c, this.pilot.decide(dt, c, this.viperBenched ? null : v, this.war), dt);
+    if (c.down > 0) {
+      this.gesture = null;
+      this.downTime(c, dt);
+    } else if (this.pilot) this.pilotStep(c, dt, real);
     else {
       this.fly(c, open ? { x: 0, y: 0 } : input.move, dt);
       if (!open) {
@@ -363,6 +401,55 @@ export class BattleScene extends Phaser.Scene {
     if (!was && this.alarm > 0) this.play('alarm');
   }
 
+  /**
+   * The pilot flying your gunship. In a demo (not while simulating) its buys and drops go through the real wheel,
+   * so the demo shows it: GRAB held, the wheel open and slowed, the choice pointed at, then let go.
+   */
+  private pilotStep(c: Craft, dt: number, real: number) {
+    const o = this.gesture ? null : this.pilot!.decide(dt, c, this.viperBenched ? null : this.viper, this.war);
+    if (o && this.attract !== undefined && !this.simulating && (o.buy || o.drop)) {
+      this.gesture = o.buy ? { kind: 'buy', sel: BUY.indexOf(o.buy), t: 0 } : { kind: 'order', sel: ORDERS.indexOf(o.drop!), t: 0 };
+      o.buy = o.drop = null;
+    }
+    // A demo pilot waiting on a pad (to refuel, mend or buy) circles it gently rather than sitting dead still.
+    if (o && this.attract !== undefined && Math.hypot(o.move.x, o.move.y) < 0.05) o.move = { x: Math.cos(this.clock * 3) * 0.15, y: Math.sin(this.clock * 3) * 0.15 };
+    if (o) this.command(c, o, dt);
+    else {
+      this.repair(c, dt);
+      this.refuel(c, dt);
+    }
+    const g = this.gesture;
+    if (!g) return;
+    g.t += real;
+    const d = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }][g.sel];
+    const held = g.t < 0.55;
+    this.grabInput({ ...IDLE, grabPressed: g.t <= real, grab: held, move: g.t > 0.25 && held ? d : { x: 0, y: 0 } }, real);
+    if (!held) this.gesture = null;
+  }
+
+  /** A demo's frame: play on, and start a fresh demo when the operation ends or its time is up. */
+  private demoUpdate(real: number, wall: number) {
+    this.demoTime += wall;
+    if ((this.over && this.over.t > 1.5) || this.demoTime > DEMO_SECS) {
+      // Once only: a restart takes effect at the end of the frame.
+      if (this.demoTime >= 0) this.scene.restart({ attract: (this.attract! + 1) % 2 ** 31, operation: this.operation });
+      this.demoTime = -1e9;
+      return;
+    }
+    const dt = this.step(real, IDLE);
+    this.render(dt);
+  }
+
+  /** An enemy unit or the Viper close enough that the pilot opens fire on it. */
+  private nearFight() {
+    // The same tests the pilot fires on (planner.ts): a unit within strafing range, or the Viper within dueling range
+    // while it has the armour to duel.
+    const c = this.craft, v = this.viper;
+    if (c.down > 0) return false;
+    return this.war.units.some((u) => u.side === ENEMY && Math.hypot(u.x - c.x, u.y - c.y) < VIPER.strafe)
+      || (targetable(v) && c.armour >= 3 && Math.hypot(v.x - c.x, v.y - c.y) < VIPER.duel);
+  }
+
   /** Both gunships as the ground war sees them. */
   private flyers(): Flyer[] {
     const list = [this.craft, ...(this.viperBenched ? [] : [this.viper])];
@@ -412,7 +499,8 @@ export class BattleScene extends Phaser.Scene {
       tally.push([`SECONDS LEFT  ${secs} × ${SCORE.perSecond}`, secs * SCORE.perSecond]);
       for (const [, n] of tally) this.war.score += n;
     }
-    const hi = !this.continued && saveHi(this.war.score);
+    // A demo never saves anything.
+    const hi = !this.continued && this.attract === undefined && saveHi(this.war.score);
     const last = this.operation === MAPS.length - 1;
     const options: Choice[] = won ? (last ? ['retry', 'title'] : ['next', 'title']) : ['continue', 'retry', 'title'];
     this.over = { won, why, t: 0, tally, hi, options, sel: 0 };
@@ -424,6 +512,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** What the HUD shows over the battle: the pause panel, or the end of the operation once the smoke has cleared. */
   panel(): Panel | null {
+    if (this.attract !== undefined) return null;
     if (this.paused) {
       return { title: 'PAUSED', good: true, lines: [], note: '', options: ['resume', 'title'].map((c) => CHOICES[c as Choice]), sel: this.pauseSel };
     }
@@ -510,7 +599,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** The HUD's II: pauses, or resumes a paused battle. Not once the operation is decided. */
   togglePause() {
-    if (this.over) return;
+    if (this.over || this.attract !== undefined) return;
     this.setPaused(!this.paused);
   }
 
@@ -532,7 +621,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** The device last used, for the HUD's hints. */
   inputDevice() {
-    return this.controls.device;
+    return this.controls?.device ?? 'kbm';
   }
 
   /** Dev hook: the next (or `n`th) operation, keeping the run's score. */

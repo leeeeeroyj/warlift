@@ -36,6 +36,7 @@ Warlift is an original arcade game inspired by the mechanics of Technosoft's 198
 - **Read by shape, not colour.** Your units stand in a hollow pale ring and show their order when you fly near (an arrowhead for PUSH, a ring for PATROL, a square for HOLD, a pennant for TAKE); the enemy's stand on a square dark plate under a black diamond and are drawn darker. Outposts fly a pale pennant (yours), a dark square flag with a cross (theirs) or a bare pole. On the map in the corner, yours are white crosses and dots, theirs black squares and dots.
 - **A band in the machine.** The sound is synthesised live. Each operation has its own riff and tempo, from 144 BPM in The Valley to 156 at Iron Gate, and the title has its own theme. The music follows the fight: drums and slap bass always, guitar stabs when the enemy is near, a lead guitar when you're trading fire, and an alarm bell while your HQ is under attack, each coming in on the next bar. There's a sound for every shot, buy, drop, capture, hit and menu step. M or the speaker turns it all off, and the game remembers.
 - **Eyes in the back of your head.** When the Viper is out of sight, a chevron at the edge of the view points at it, with its diamond beside it; a double chevron points at whatever is attacking your HQ, and the top bar says YOUR HQ !.
+- **It plays itself.** Add `?attract` to the address and Warlift runs a silent demo: the enemy's planner flies your gunship through the real wheel, opening mid-fight on a different start each time. It's what Arcadia's cabinet screen shows.
 - **Drawn in code.** The ground, its tracks, ponds and shell craters are pixel art generated when the game loads, and the scenery is placed from each map's seed.
 
 ## How to play
@@ -114,6 +115,7 @@ src/
   sfx.ts, music.ts   the sound effects, the title theme and each operation's music
   controls.ts        keyboard, mouse and gamepad input, and the touch controls' share
   touch.ts           the floating stick and GRAB button on touch screens
+  attract.ts         the ?attract demo: its flag, seeds and length
   text.ts            crisp text in the game's fonts
   view.ts            camera fitting and the reduced-motion check
   scenes/            title screen, the battle and the HUD

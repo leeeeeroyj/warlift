@@ -114,7 +114,7 @@ export class HudScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     this.clock += delta / 1000;
     // The hint fades after a few seconds of play.
-    this.hint.setAlpha(Phaser.Math.Clamp(9 - this.clock, 0, 1)).setVisible(!this.battle.panel());
+    this.hint.setAlpha(Phaser.Math.Clamp(9 - this.clock, 0, 1)).setVisible(!this.battle.panel() && this.battle.attract === undefined);
     this.drawBar();
     this.drawMinimap();
     this.drawOverlay();
@@ -126,6 +126,8 @@ export class HudScene extends Phaser.Scene {
   /** The speaker (a cross over it when muted) and II (a triangle while paused), by shape. */
   private drawButtons() {
     const g = this.buttons.clear(), muted = isMuted(), paused = this.battle.paused;
+    // A demo has no speaker or II.
+    if (this.battle.attract !== undefined) return;
     const box = (cx: number) => {
       g.fillStyle(COLORS.black).fillRect(cx - 12, 3, 24, 26);
       g.lineStyle(2, COLORS.line).strokeRect(cx - 11, 4, 22, 24);
@@ -227,7 +229,8 @@ export class HudScene extends Phaser.Scene {
     this.hqLabel.setText(alarm ? 'YOUR HQ  !' : 'YOUR HQ').setColor(alarm ? TEXT.signal : TEXT.dim)
       .setAlpha(alarm && !still && Math.floor(this.clock * 4) % 2 ? 0.4 : 1);
     this.score.setText(`${war.score}`.padStart(6, '0'));
-    this.hi.setText(`HI ${`${Math.max(this.best, war.score)}`.padStart(6, '0')}`);
+    // A demo's score is never a high score.
+    this.hi.setText(`HI ${`${this.battle.attract === undefined ? Math.max(this.best, war.score) : this.best}`.padStart(6, '0')}`);
     const left = Math.ceil(this.battle.ceasefireLeft()), warn = left <= CEASEFIRE.warn && !this.battle.over;
     const flash = warn && !still && Math.floor(this.clock * 2) % 2 === 1;
     this.ceasefireLabel.setText(this.battle.overtime ? 'OVERTIME' : 'CEASEFIRE').setColor(warn ? TEXT.signal : TEXT.dim);

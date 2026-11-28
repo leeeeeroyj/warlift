@@ -263,9 +263,16 @@ export interface World {
 const built = new Map<string, World>();
 
 /** Bakes a map once per page load: ground, flats and shadows in one texture. Needs the sprites loaded. */
-export function worldFor(scene: Phaser.Scene, map: MapDef): World {
+export function worldFor(scene: Phaser.Scene, map: MapDef, only = false): World {
   const cached = built.get(map.name);
   if (cached) return cached;
+  // `only` (attract mode, which runs for hours): let go of every other map's baked ground, so memory stays flat.
+  if (only) {
+    for (const [name, w] of built) {
+      built.delete(name);
+      if (scene.textures.exists(w.key)) scene.textures.remove(w.key);
+    }
+  }
   const ground = bakeTerrain(map);
   const dressing = dress(map, ground);
   const g = ground.canvas.getContext('2d')!;

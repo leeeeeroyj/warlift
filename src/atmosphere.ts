@@ -63,15 +63,20 @@ function cloudCanvas() {
       }
     }
   }
+  // Written straight into one pixel buffer: a fillRect per pixel took over a second.
   const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const img = g.createImageData(CLOUD, CLOUD), d = img.data;
   for (let y = 0; y < CLOUD; y++) {
     for (let x = 0; x < CLOUD; x++) {
-      const v = field[y * CLOUD + x], t = (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
-      if (v > 0.55 + t * 0.25) g.fillStyle = 'rgba(8,18,26,0.2)';
-      else if (v > 0.25 + t * 0.25) g.fillStyle = 'rgba(8,18,26,0.11)';
-      else continue;
-      g.fillRect(x, y, 1, 1);
+      const i = y * CLOUD + x, v = field[i], t = (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      const a = v > 0.55 + t * 0.25 ? 51 : v > 0.25 + t * 0.25 ? 28 : 0;
+      if (!a) continue;
+      d[i * 4] = 8;
+      d[i * 4 + 1] = 18;
+      d[i * 4 + 2] = 26;
+      d[i * 4 + 3] = a;
     }
   }
+  g.putImageData(img, 0, 0);
   return c;
 }

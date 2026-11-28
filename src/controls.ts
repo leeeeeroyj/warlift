@@ -63,13 +63,20 @@ export class Controls {
 
   constructor(private readonly scene: Phaser.Scene) {
     this.keys = scene.input.keyboard!.addKeys('LEFT,RIGHT,UP,DOWN,A,D,W,S,SPACE,Z,J,X,K,SHIFT') as Controls['keys'];
-    scene.input.keyboard!.on('keydown', (e: KeyboardEvent) => {
+    const key = (e: KeyboardEvent) => {
       if (!e.repeat) this.presses.add(e.code);
-    });
-    scene.input.mouse?.disableContextMenu();
-    scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    };
+    const point = (p: Phaser.Input.Pointer) => {
       this.device = p.wasTouch ? 'touch' : 'kbm';
       if (!p.wasTouch && p.rightButtonDown()) this.rightClick = true;
+    };
+    scene.input.keyboard!.on('keydown', key);
+    scene.input.mouse?.disableContextMenu();
+    scene.input.on('pointerdown', point);
+    // The scene's input plugin outlives a restart, so these would pile up (each holding its old Controls) if left.
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.input.keyboard?.off('keydown', key);
+      scene.input.off('pointerdown', point);
     });
   }
 

@@ -26,10 +26,16 @@ export class Nav {
     this.cols = Math.ceil(map.width / c);
     this.rows = Math.ceil(map.height / c);
     this.blocked = new Uint8Array(this.cols * this.rows);
-    for (let row = 0; row < this.rows; row++) {
-      for (let col = 0; col < this.cols; col++) {
-        const x = (col + 0.5) * c, y = (row + 0.5) * c;
-        if (obstacles.some((o) => Math.hypot(x - o.x, y - o.y) < o.r + NAV.margin)) this.blocked[row * this.cols + col] = 1;
+    // Each obstacle marks only the cells under its own square, not the whole map.
+    for (const o of obstacles) {
+      const r = o.r + NAV.margin;
+      const c0 = Math.max(0, Math.floor((o.x - r) / c)), c1 = Math.min(this.cols - 1, Math.floor((o.x + r) / c));
+      const r0 = Math.max(0, Math.floor((o.y - r) / c)), r1 = Math.min(this.rows - 1, Math.floor((o.y + r) / c));
+      for (let row = r0; row <= r1; row++) {
+        for (let col = c0; col <= c1; col++) {
+          const x = (col + 0.5) * c, y = (row + 0.5) * c;
+          if (Math.hypot(x - o.x, y - o.y) < r) this.blocked[row * this.cols + col] = 1;
+        }
       }
     }
   }
