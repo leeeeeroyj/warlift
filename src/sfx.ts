@@ -5,7 +5,14 @@ import { hz, type Synth } from './synth';
 export type SfxName =
   | 'cannon' | 'rifle' | 'gun' | 'winch' | 'buy' | 'drop' | 'capture' | 'lose' | 'kill' | 'hit' | 'boom' | 'blast'
   | 'coin' | 'no' | 'warn' | 'open' | 'tick' | 'tank' | 'sam' | 'samWarn' | 'refuel' | 'low' | 'snatch' | 'pause'
-  | 'resume' | 'step' | 'confirm' | 'ceasefire' | 'win' | 'defeat' | 'hiscore';
+  | 'resume' | 'step' | 'confirm' | 'ceasefire' | 'win' | 'defeat' | 'hiscore' | 'alarm';
+
+/** Every sound, for the test that checks each one is played somewhere. */
+export const SFX_NAMES: SfxName[] = [
+  'cannon', 'rifle', 'gun', 'winch', 'buy', 'drop', 'capture', 'lose', 'kill', 'hit', 'boom', 'blast', 'coin', 'no', 'warn',
+  'open', 'tick', 'tank', 'sam', 'samWarn', 'refuel', 'low', 'snatch', 'pause', 'resume', 'step', 'confirm', 'ceasefire', 'win',
+  'defeat', 'hiscore', 'alarm',
+];
 
 export class Sfx {
   private last = new Map<SfxName, number>();
@@ -130,6 +137,10 @@ export class Sfx {
         break;
       case 'defeat':
         [76, 74, 71, 67, 64].forEach((m, i) => s.fm(hz(m), i === 4 ? 0.8 : 0.22, 0.12, { index: 2.2 }, t + i * 0.16));
+        break;
+      case 'alarm':
+        // Your HQ is under attack: a siren that rises twice.
+        for (let i = 0; i < 2; i++) s.fm(hz(76), 0.2, 0.1, { index: 0.8, glide: 1.33, type: 'square' }, t + i * 0.24);
         break;
       case 'hiscore':
         [76, 79, 83, 88, 91, 95].forEach((m, i) => s.fm(hz(m), 0.12, 0.1, { ratio: 2, index: 1 }, t + 0.9 + i * 0.07));

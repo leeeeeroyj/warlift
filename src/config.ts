@@ -107,6 +107,13 @@ export const ORDERS: Order[] = ['push', 'patrol', 'hold', 'take'];
 export const WHEEL = { hold: 0.18, point: 0.6, pick: 0.5, slow: 1 / 3, drag: 10 };
 
 /**
+ * Touch, in game px unless noted: the share of the screen's width each thumb owns (stick on the left, GRAB on the
+ * right), the stick's dead zone (share of its radius), the stick's and GRAB's radii (never under thumb size), and the
+ * top-right corner kept for the HUD's speaker and II (width from the right, height from the top).
+ */
+export const TOUCH = { side: 0.4, deadzone: 0.15, stick: 24, grab: 22, buttons: 46, buttonsH: 26 };
+
+/**
  * The gunship's fuel lasts `secs` seconds away from your pads and refills over them at `refill` of a tank a second.
  * Empty, it flies at `empty` of its speed; below `low` the HUD warns.
  */

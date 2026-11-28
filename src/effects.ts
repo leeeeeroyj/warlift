@@ -139,7 +139,8 @@ export class Effects {
       const a = Math.random() * Math.PI * 2, sp = rand(10, 40) * s;
       this.add({ x: x + rand(-2, 2), y: y + rand(-2, 2), z: rand(2, 8), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: rand(14, 44), drag: 0.9, max: rand(0.45, 0.9), size0: rand(2.5, 4.5) * s, size1: rand(5, 8) * s, alpha0: 1, alpha1: 0.5, colors: FIRE, layer: 'high' });
     }
-    for (let i = 0; i < 16 * s; i++) this.add({ x, y, z: 4, vx: rand(-120, 120), vy: rand(-70, 70), vz: rand(20, 120), grav: 260, max: rand(0.2, 0.45), size0: 3, size1: 1, colors: [0xffd27a], shape: 'streak', layer: 'glow' });
+    // Sparks, thinned for reduced motion.
+    for (let i = 0; i < (this.still ? 6 : 16) * s; i++) this.add({ x, y, z: 4, vx: rand(-120, 120), vy: rand(-70, 70), vz: rand(20, 120), grav: 260, max: rand(0.2, 0.45), size0: 3, size1: 1, colors: [0xffd27a], shape: 'streak', layer: 'glow' });
     for (let i = 0; i < 10 * s; i++) this.add({ x, y, z: 4, vx: rand(-50, 50), vy: rand(-30, 30), vz: rand(50, 110), grav: 240, max: rand(0.8, 1.3), size0: rand(1, 2), size1: 1, alpha0: 1, alpha1: 1, colors: [pickOne([0x2b2622, 0x4a3b2c, 0x6a5a45])], shape: 'square', bounce: 0.35 });
     for (let i = 0; i < 9 * s; i++) this.add({ x: x + rand(-4, 4), y: y + rand(-3, 3), z: rand(6, 14), vx: rand(-10, 10), vy: rand(-6, 6), vz: rand(10, 24), drag: 0.6, wind: 1, max: rand(1.6, 2.8), size0: rand(3, 5) * s, size1: rand(9, 14) * s, alpha0: 0.65, colors: SMOKE, layer: 'high' });
     this.decal(x, y, s);

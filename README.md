@@ -4,7 +4,7 @@
 
 **Fly it in. Drop it. Take the ground.**
 
-A top-down action-strategy game: fly a heavy-lift gunship through four operations against an enemy commander who plays by your rules. It runs in the browser with a keyboard, mouse or controller.
+A top-down action-strategy game: fly a heavy-lift gunship through four operations against an enemy commander who plays by your rules. It runs in the browser with a keyboard, mouse, controller or touch screen.
 
 ### [▶ Play it now](https://leeeeeroyj.github.io/warlift/)
 
@@ -30,11 +30,12 @@ Warlift is an original arcade game inspired by the mechanics of Technosoft's 198
 - **Every battle ends.** Destroy the enemy HQ to win, or hold more outposts at the ceasefire six minutes in.
 - **Cover matters.** Units walk round woods, rock fields and ponds, and woods and rocks stop rifle and tank fire.
 - **Big battlefields.** Each map is four screens wide and three tall: your HQ camp at the left end, the enemy's at the right, seven sandbagged outposts between them joined by dirt tracks, woods, rock fields, ponds and a no-man's-land of craters, tank traps and burning wrecks. Grassland, desert, snow and scorched earth each grow their own scenery.
-- **A cannon with some kick.** Tracer rounds arc down from the gunship and stop on whatever they hit: dust off the ground, splashes on water, splinters off trees, sparks off steel. Fuel drums go up in a fireball and set off the drums beside them, leaving a scorch mark and a fire.
+- **A cannon with some kick.** Tracer rounds arc down from the gunship and stop on whatever they hit: dust off the ground, splashes on water, splinters off trees, sparks off steel. Fuel drums go up in a fireball and set off the drums beside them, leaving a scorch mark and a fire. Scout cars, tanks and SAM sites blow up when they're destroyed.
 - **A valley that's alive.** Rotor wash throws up dust (spray over water), cloud shadows drift across on the wind, ponds glint and wrecks smoke. Everything is drawn as whole pixels, so the effects sit with the pixel art.
 - **A camera that looks ahead.** The view leads the gunship the way it's flying, so you see what you're heading into.
 - **Read by shape, not colour.** Your units stand in a hollow pale ring and show their order when you fly near (an arrowhead for PUSH, a ring for PATROL, a square for HOLD, a pennant for TAKE); the enemy's stand on a square dark plate under a black diamond and are drawn darker. Outposts fly a pale pennant (yours), a dark square flag with a cross (theirs) or a bare pole. On the map in the corner, yours are white crosses and dots, theirs black squares and dots.
-- **A band in the machine.** The sound is synthesised live: FM drums and slap bass that bring in guitar stabs when the enemy is close, and a sound for every shot, buy, drop, capture and hit. M turns it off, and the game remembers.
+- **A band in the machine.** The sound is synthesised live. Each operation has its own riff and tempo, from 144 BPM in The Valley to 156 at Iron Gate, and the title has its own theme. The music follows the fight: drums and slap bass always, guitar stabs when the enemy is near, a lead guitar when you're trading fire, and an alarm bell while your HQ is under attack, each coming in on the next bar. There's a sound for every shot, buy, drop, capture, hit and menu step. M or the speaker turns it all off, and the game remembers.
+- **Eyes in the back of your head.** When the Viper is out of sight, a chevron at the edge of the view points at it, with its diamond beside it; a double chevron points at whatever is attacking your HQ, and the top bar says YOUR HQ !.
 - **Drawn in code.** The ground, its tracks, ponds and shell craters are pixel art generated when the game loads, and the scenery is placed from each map's seed.
 
 ## How to play
@@ -61,24 +62,24 @@ Destroy the enemy HQ to win the operation; lose yours and you lose it. If neithe
 | A hit on the enemy HQ | 10 a point of damage |
 | An operation won | 5,000, plus 1,000 an outpost held and 5 a second left on the clock |
 
-Your best score is kept in the browser and shown as HI on the title and in the top bar. The top bar also shows the operation, your credits and income, both HQs, your armour, your fuel and the ceasefire clock; the map in the corner shows the whole battlefield. P, Esc or Start pauses (so does switching to another tab); from the pause panel, P, Start or Enter resumes and Esc or Back goes to the title.
+Your best score is kept in the browser and shown as HI on the title and in the top bar. The top bar also shows the operation, your credits and income, both HQs, your armour, your fuel and the ceasefire clock, with the speaker and pause buttons at the right; the map in the corner shows the whole battlefield, with the outposts each side holds counted under it. P, Esc, Start or the pause button pauses (so does switching to another tab); from the pause panel, P, Start or Enter resumes and Esc or Back goes to the title.
 
-If your system asks for reduced motion, the view never shakes, the gunship and crates don't bob, units don't bounce as they walk, a tank about to fire turns steady white instead of flashing, SAM sites don't hop, the ceasefire clock doesn't blink, the clouds hold still, the water doesn't twinkle and the title's view stays put.
+If your system asks for reduced motion, the view never shakes or flashes, explosions throw fewer sparks, nothing in the top bar blinks, the gunship and crates don't bob, units don't bounce as they walk, a tank about to fire turns steady white instead of flashing, SAM sites don't hop, the clouds hold still, the water doesn't twinkle and the title's view stays put.
 
 ## Controls
 
-| | Keyboard | Controller |
-| --- | --- | --- |
-| Fly | Arrows or W A S D | Left stick or D-pad |
-| Fire | Z, Space or J, or hold the left mouse button to aim at the pointer | A or RT, or push the right stick to aim and fire |
-| Grab: buy, drop, lift | Tap X, K or Shift, or right-click | Tap B, X or RB |
-| Choose a unit or an order | Hold GRAB and point with the arrows, or drag with the right button held | Hold GRAB and push the left stick |
-| Sound on or off | M | Y |
-| Start | Enter or Space, or click **START** | A or Start |
-| Pause | P or Esc | Start or Back |
-| Choose on a panel | Arrows, then Enter, or click | D-pad, then A |
+| | Keyboard | Controller | Touch |
+| --- | --- | --- | --- |
+| Fly | Arrows or W A S D | Left stick or D-pad | Put your left thumb down anywhere on the left and slide it |
+| Fire | Z, Space or J, or hold the left mouse button to aim at the pointer | A or RT, or push the right stick to aim and fire | The cannon fires by itself at the nearest enemy in range |
+| Grab: buy, drop, lift | Tap X, K or Shift, or right-click | Tap B, X or RB | Tap anywhere on the right (the GRAB button shows where) |
+| Choose a unit or an order | Hold GRAB and point with the arrows, or drag with the right button held | Hold GRAB and push the left stick | Hold GRAB and slide your thumb |
+| Sound on or off | M, or click the speaker | Y | Tap the speaker |
+| Start | Enter or Space, or click **START** | A or Start | Tap **START** |
+| Pause | P or Esc, or click the pause button | Start or Back | Tap II, or turn the phone upright |
+| Choose on a panel | Arrows, then Enter, or click | D-pad, then A | Tap a choice |
 
-Controllers show up once you press a button.
+Controllers show up once you press a button. On a phone, play sideways; starting a battle asks for the whole screen where the browser allows it.
 
 ## Run it locally
 
@@ -110,8 +111,9 @@ src/
   atmosphere.ts      cloud shadows, water glints and wreck smoke
   gunship.ts         the gunship's sprite, rim, shadow, rotor and winch
   synth.ts           FM voices and noise on Web Audio, and the mute setting
-  sfx.ts, music.ts   the sound effects and the battle loop
-  controls.ts        keyboard, mouse and gamepad input
+  sfx.ts, music.ts   the sound effects, the title theme and each operation's music
+  controls.ts        keyboard, mouse and gamepad input, and the touch controls' share
+  touch.ts           the floating stick and GRAB button on touch screens
   text.ts            crisp text in the game's fonts
   view.ts            camera fitting and the reduced-motion check
   scenes/            title screen, the battle and the HUD

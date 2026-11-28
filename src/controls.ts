@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { touchControls } from './touch';
 
 export type Device = 'kbm' | 'pad' | 'touch';
 
@@ -11,9 +12,9 @@ export interface ControlState {
   grab: boolean;
   /** Edge: GRAB went down since the last read, however short the press. */
   grabPressed: boolean;
-  /** GRAB is held on the right mouse button: dragging the mouse points the wheel. */
+  /** GRAB is held on the right mouse button or the touch GRAB: dragging the mouse or the thumb points the wheel. */
   grabMouse: boolean;
-  /** The mouse, in canvas px. */
+  /** The mouse (or the thumb on the touch GRAB), in canvas px. */
   cursor: { x: number; y: number };
   /** Where the mouse is aiming while it fires, in canvas px; null otherwise. */
   pointer: { x: number; y: number } | null;
@@ -138,6 +139,23 @@ export class Controls {
       else if (edges.has(BTN.DOWN) || edges.has(BTN.RIGHT)) nav = 1;
     }
 
+    // Touch: the floating stick flies, and the GRAB button is held, tapped and slid like the right mouse button.
+    let cursor = { x: pointer.x, y: pointer.y }, dragging = grabMouse;
+    if (touchControls.visible) {
+      const s = touchControls.stick(), g = touchControls.grab(this.scene.scale.width);
+      if (s && (s.x || s.y)) {
+        move.x = s.x;
+        move.y = s.y;
+      }
+      if (g) {
+        grab = true;
+        dragging = true;
+        cursor = g;
+      }
+      if (touchControls.took()) grabPressed = true;
+      if (s || g) this.device = 'touch';
+    }
+
     const len = Math.hypot(move.x, move.y);
     if (len > 1) {
       move.x /= len;
@@ -145,7 +163,7 @@ export class Controls {
     }
     const aim = mouseFire ? { x: pointer.x, y: pointer.y } : null;
     return {
-      move, fire, grab, grabPressed, grabMouse, cursor: { x: pointer.x, y: pointer.y }, pointer: aim, stick, confirm, back, mute, pause,
+      move, fire, grab, grabPressed, grabMouse: dragging, cursor, pointer: aim, stick, confirm, back, mute, pause,
       nav, device: this.device,
     };
   }

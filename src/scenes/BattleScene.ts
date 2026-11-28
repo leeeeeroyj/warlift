@@ -15,9 +15,10 @@ import { Commander, PILOT, type Orders } from '../planner';
 import { Sfx, type SfxName } from '../sfx';
 import { Synth, toggleMute } from '../synth';
 import { Ground } from '../terrain';
+import { touchControls } from '../touch';
 import { label } from '../text';
 import { reducedMotion } from '../view';
-import { ENEMY, War, YOU, type Flyer, type Hq, type Outpost, type Shot, type Side, type Unit } from '../war';
+import { ENEMY, War, YOU, nearest, type Flyer, type Hq, type Outpost, type Shot, type Side, type Unit } from '../war';
 import { placeWorld, worldFor, type Prop, type World } from '../world';
 
 export type { Craft } from '../craft';
@@ -164,6 +165,12 @@ export class BattleScene extends Phaser.Scene {
   private clock = 0;
   private still = false;
   private warned = false;
+  /** Seconds left on your HQ's alarm: 2.5 after a hit, kept up while an enemy is within 90 px of it. */
+  alarm = 0;
+  /** The battle time you last fired or were hit, for the music's firefight. */
+  private fightAt = -99;
+  /** A white flash over the view, seconds left (never with reduced motion). */
+  flashT = 0;
   /** The direction a menu was last pushed, so holding it steps once. */
   private menuWas = 0;
   /** Running `simulate`: no sounds, popups or drawing. */
@@ -188,6 +195,9 @@ export class BattleScene extends Phaser.Scene {
     this.over = null;
     this.overtime = false;
     this.warned = false;
+    this.alarm = 0;
+    this.fightAt = -99;
+    this.flashT = 0;
     this.pilot = null;
     this.stats = { crates: [0, 0], downs: [0, 0] };
     this.still = reducedMotion();
@@ -206,7 +216,7 @@ export class BattleScene extends Phaser.Scene {
     this.atmosphere = new Atmosphere(this, this.world, this.effects, this.still);
     const synth = new Synth(this);
     this.sfx = new Sfx(synth);
-    this.music = new Music(synth);
+    this.music = new Music(synth, this.operation);
     this.war = new War(this.map, this.warEvents());
     this.war.score = this.score0 = data.score ?? 0;
     const op = OPERATIONS[this.operation];
@@ -227,13 +237,20 @@ export class BattleScene extends Phaser.Scene {
 
     this.scene.launch('hud');
     this.music.start();
-    // Hiding the tab pauses the battle.
+    // Hiding the tab pauses the battle, and so does turning a phone upright.
     const hidden = () => {
       if (document.hidden && !this.paused && !this.over && !this.simulating) this.setPaused(true);
     };
     document.addEventListener('visibilitychange', hidden);
+    const portrait = window.matchMedia?.('(orientation: portrait) and (pointer: coarse)');
+    const turned = () => {
+      if (portrait?.matches && !this.paused && !this.over && !this.simulating) this.setPaused(true);
+    };
+    portrait?.addEventListener('change', turned);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       document.removeEventListener('visibilitychange', hidden);
+      portrait?.removeEventListener('change', turned);
+      touchControls.show(false);
       this.scene.stop('hud');
       this.music.stop();
     });
@@ -242,6 +259,9 @@ export class BattleScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const real = Math.min(0.05, delta / 1000);
+    // The touch stick and GRAB show only while flying.
+    touchControls.show(!this.paused && !this.over && !this.simulating);
+    touchControls.render();
     const input = this.controls.read();
     if (input.mute) toggleMute(this);
     if (this.paused) {
@@ -279,7 +299,10 @@ export class BattleScene extends Phaser.Scene {
     else if (this.pilot) this.command(c, this.pilot.decide(dt, c, this.viperBenched ? null : v, this.war), dt);
     else {
       this.fly(c, open ? { x: 0, y: 0 } : input.move, dt);
-      if (!open) this.playerShot(input);
+      if (!open) {
+        if (input.device === 'touch' && touchControls.visible) this.autoShot();
+        else this.playerShot(input);
+      }
       this.repair(c, dt);
       this.refuel(c, dt);
     }
@@ -291,7 +314,9 @@ export class BattleScene extends Phaser.Scene {
       g.flash -= dt;
       g.safe -= dt;
     }
+    this.flashT -= real;
     this.war.update(dt, this.flyers());
+    this.watchHq(dt);
     this.moveRounds(dt);
     this.burnPending(dt);
     if (!this.simulating) {
@@ -317,10 +342,25 @@ export class BattleScene extends Phaser.Scene {
     this.drawWar(dt);
     this.effects.draw();
     for (const r of this.rounds) this.effects.tracer(r.x, r.y - r.z, r.dx, r.dy + r.drop);
-    // A fight on screen brings in the guitars.
+    // The enemy near your gunship brings in the stabs; trading fire with it brings in the lead.
     const near = this.war.units.some((u) => u.side === ENEMY && Math.hypot(u.x - c.x, u.y - c.y) < 130)
       || (!this.viperBenched && v.down <= 0 && Math.hypot(v.x - c.x, v.y - c.y) < 130);
-    this.music.intensity += ((near ? 1 : 0) - this.music.intensity) * Math.min(1, dt * 1.5);
+    const want = near ? (this.clock - this.fightAt < 2.5 ? 1 : 0.5) : 0;
+    this.music.intensity += (want - this.music.intensity) * Math.min(1, dt * 1.5);
+    this.music.alarm = this.alarm > 0;
+  }
+
+  /**
+   * Your HQ's alarm: a hit sets it for 2.5 s, and any enemy (a unit or the Viper) within 90 px keeps it on. It sounds
+   * as it starts, wherever you are.
+   */
+  private watchHq(dt: number) {
+    const hq = this.war.hqs[YOU], was = this.alarm > 0, v = this.viper;
+    this.alarm = Math.max(0, this.alarm - dt);
+    const close = this.war.units.some((u) => u.side === ENEMY && Math.hypot(u.x - hq.x, u.y - hq.y) < 90)
+      || (!this.viperBenched && targetable(v) && Math.hypot(v.x - hq.x, v.y - hq.y) < 90);
+    if (close && hq.hp > 0) this.alarm = Math.max(this.alarm, 0.5);
+    if (!was && this.alarm > 0) this.play('alarm');
   }
 
   /** Both gunships as the ground war sees them. */
@@ -468,6 +508,28 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** The HUD's II: pauses, or resumes a paused battle. Not once the operation is decided. */
+  togglePause() {
+    if (this.over) return;
+    this.setPaused(!this.paused);
+  }
+
+  /** Threats the HUD points at from the edge: the Viper, and the nearest enemy to your HQ while its alarm sounds. */
+  threats(): { kind: 'viper' | 'hq'; x: number; y: number }[] {
+    const out: { kind: 'viper' | 'hq'; x: number; y: number }[] = [];
+    const v = this.viper;
+    if (!this.viperBenched && v.down <= 0) out.push({ kind: 'viper', x: v.x, y: v.y - GUNSHIP.altitude });
+    if (this.alarm > 0) {
+      const hq = this.war.hqs[YOU];
+      // The attacker nearest your HQ; if it's the Viper, its own chevron already points there.
+      const u = nearest(this.war.units, hq, (u) => u.side === ENEMY && Math.hypot(u.x - hq.x, u.y - hq.y) < 120);
+      const viperThere = !this.viperBenched && targetable(v) && Math.hypot(v.x - hq.x, v.y - hq.y) < 120;
+      if (u) out.push({ kind: 'hq', x: u.x, y: u.y });
+      else if (!viperThere) out.push({ kind: 'hq', x: hq.x, y: hq.y });
+    }
+    return out;
+  }
+
   /** The device last used, for the HUD's hints. */
   inputDevice() {
     return this.controls.device;
@@ -487,6 +549,16 @@ export class BattleScene extends Phaser.Scene {
   /** Dev hook. */
   grantScore(n: number) {
     this.war.score += n;
+  }
+
+  /** Dev hook: the planner flies your gunship in real time, sounds and all. */
+  autopilot(on = true) {
+    this.pilot = on ? new Commander(YOU, PILOT) : null;
+  }
+
+  /** For the HUD and tests: the music's state. */
+  musicState() {
+    return { playing: this.music.playing, position: this.music.position, layers: { ...this.music.layers }, changes: this.music.changes, intensity: this.music.intensity };
   }
 
   /**
@@ -530,11 +602,17 @@ export class BattleScene extends Phaser.Scene {
       unitHit: () => {},
       unitDown: (u: Unit) => {
         if (this.simulating) return;
-        this.effects.casualty(u.x, u.y - 2, this.world.ground.colourAt(u.x, u.y));
-        this.play('kill', u);
+        // Rifles fall in a puff of dirt; vehicles and SAM sites blow up, a tank the hardest.
+        if (u.kind === 'infantry') this.effects.casualty(u.x, u.y - 2, this.world.ground.colourAt(u.x, u.y));
+        else if (this.onScreen(u.x, u.y, 16)) this.effects.explode(u.x, u.y - 1, u.kind === 'tank' ? 0.8 : 0.5);
+        this.play(u.kind === 'infantry' ? 'kill' : 'blast', u);
         if (u.side === ENEMY) this.popup(u.x, u.y - 22, `${UNITS[u.kind].points}`, TEXT.brass);
       },
       hqHit: (hq: Hq) => {
+        if (hq.side === YOU) {
+          if (this.alarm <= 0) this.play('alarm');
+          this.alarm = 2.5;
+        }
         if (!this.simulating && this.onScreen(hq.x, hq.y)) this.effects.impact(hq.x + (Math.random() - 0.5) * 8, hq.y, 6 + Math.random() * 6, 'metal', 0x6a6a64);
       },
       hqDown: (hq: Hq) => {
@@ -745,6 +823,7 @@ export class BattleScene extends Phaser.Scene {
     if (!targetable(c)) return;
     c.armour -= damage;
     c.flash = 0.12;
+    this.fightAt = this.clock;
     if (!this.simulating) this.effects.impact(x, y, GUNSHIP.altitude, 'metal', 0x6a6a64);
     if (c.side === YOU) {
       this.effects.kick(1.5, 0.15);
@@ -758,10 +837,12 @@ export class BattleScene extends Phaser.Scene {
     c.carry = null;
     this.rounds = this.rounds.filter((r) => r.side !== c.side);
     this.effects.explode(c.x, c.y, 1.5);
+    if (!this.simulating) this.effects.ring(c.x, c.y - GUNSHIP.altitude, c.side === YOU ? PALE : SOOT, 4, 60, 0.6, 'glow', 0.7);
     this.play('boom', c.side === YOU ? undefined : c);
     if (c.side === YOU) {
       this.wheel.pressed = this.wheel.open = false;
       this.effects.kick(4, 0.5);
+      if (!this.still && !this.simulating) this.flashT = 0.15;
       this.popup(c.x, c.y - 26, 'GUNSHIP DOWN', TEXT.signal);
       return;
     }
@@ -808,6 +889,16 @@ export class BattleScene extends Phaser.Scene {
     this.shoot(c, dir, reach);
   }
 
+  /** On touch the cannon fires by itself at the nearest enemy in range: a unit, the Viper or the HQ. */
+  private autoShot() {
+    const c = this.craft, v = this.viper, hq = this.war.hqs[ENEMY];
+    const aims: Point[] = this.war.units.filter((u) => u.side === ENEMY).map((u) => ({ x: u.x, y: u.y - 1 }));
+    if (hq.hp > 0) aims.push({ x: hq.x, y: hq.y - 1 });
+    if (!this.viperBenched && targetable(v)) aims.push({ x: v.x, y: v.y - GUNSHIP.altitude });
+    const best = nearest(aims, c, (p) => Math.hypot(p.x - c.x, p.y - c.y) <= CANNON.range);
+    if (best) this.fireAt(c, best);
+  }
+
   /** A commander's cannon: rounds that come down on `p` (or as far as they reach toward it). */
   private fireAt(c: Craft, p: Point) {
     if (c.cool > 0) return;
@@ -828,6 +919,7 @@ export class BattleScene extends Phaser.Scene {
     const z = GUNSHIP.altitude - 2;
     const x = c.x + dx * 6 - dy * side, y = c.y + dy * 4 + dx * side * 0.5;
     this.rounds.push({ side: c.side, x, y, z, dx, dy, left: reach, drop: z / reach });
+    if (!viper) this.fightAt = this.clock;
     if (this.simulating || (viper && !this.onScreen(c.x, c.y, 24))) return;
     this.effects.muzzle(x, y, z, dx, dy);
     this.effects.casing(c.x - c.face * 2, c.y, z - 2, c.face);

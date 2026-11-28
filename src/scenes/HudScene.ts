@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ARMOUR, BUY, CEASEFIRE, COLORS, FUEL, HEIGHT, HQ, HUD_SCALE, ORDERS, TEXT, TOP, UNITS, VIEW_H, WIDTH, type Kind } from '../config';
 import { loadHi } from '../hi';
+import { isMuted, toggleMute } from '../synth';
 import { label } from '../text';
 import { fitCamera, reducedMotion } from '../view';
 import { ENEMY, YOU } from '../war';
@@ -9,6 +10,12 @@ import { glyph, type BattleScene } from './BattleScene';
 /** The wheel's four directions: up, right, down, left. */
 const DIRS = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
 const NAMES: Record<Kind, string> = { infantry: 'RIFLES', scout: 'SCOUT CAR', tank: 'TANK', sam: 'SAM SITE' };
+/** Where each part of the top bar starts, HUD units; the two buttons are centred on theirs. */
+const BAR = { credits: 140, score: 236, ours: 330, theirs: 416, armour: 502, fuel: 584, ceasefire: 668, sound: 766, pause: 810 };
+/** The buttons' tap targets: bigger than they look, at least 36 × 44 CSS px on an 844 × 390 phone. */
+const BUTTON = { w: 44, h: 52 };
+/** The minimap's width and the bottom of the outpost count under it, HUD units. */
+const MINIMAP_W = 128, MINIMAP_BOTTOM = 116;
 
 /** Everything drawn over the battle: a soft vignette, the top bar, the map in the corner and the hint strip. Coordinates are 2× game px. */
 export class HudScene extends Phaser.Scene {
@@ -27,6 +34,10 @@ export class HudScene extends Phaser.Scene {
   };
   private hint!: Phaser.GameObjects.Text;
   private fuelLabel!: Phaser.GameObjects.Text;
+  private hqLabel!: Phaser.GameObjects.Text;
+  private buttons!: Phaser.GameObjects.Graphics;
+  private overlay!: Phaser.GameObjects.Graphics;
+  private held!: Phaser.GameObjects.Text[];
   private wheel!: { box: Phaser.GameObjects.Graphics; title: Phaser.GameObjects.Text; icons: Phaser.GameObjects.Image[]; labels: Phaser.GameObjects.Text[] };
   private clock = 0;
   /** The high score when the operation began. */
@@ -50,22 +61,34 @@ export class HudScene extends Phaser.Scene {
     bar.fillStyle(0x000000, 0.35).fillRect(0, TOP * s, W, 2);
     label(this, 8, 1, `OPERATION ${this.battle.operation + 1} OF 4`, 10, TEXT.dim, { zoom: s });
     label(this, 8, 12, this.battle.map.name, 16, TEXT.brass, { zoom: s, bold: true });
-    label(this, 150, 1, 'CREDITS', 10, TEXT.dim, { zoom: s });
-    this.credits = label(this, 150, 12, '', 16, TEXT.brass, { zoom: s, bold: true });
-    this.income = label(this, 196, 15, '', 12, TEXT.dim, { zoom: s });
-    label(this, 250, 1, 'SCORE', 10, TEXT.dim, { zoom: s });
-    this.hi = label(this, 284, 1, '', 10, TEXT.dim, { zoom: s });
-    this.score = label(this, 250, 12, '', 16, TEXT.ink, { zoom: s, bold: true });
-    label(this, 350, 1, 'YOUR HQ', 10, TEXT.dim, { zoom: s });
-    label(this, 460, 1, 'ENEMY HQ', 10, TEXT.dim, { zoom: s });
-    label(this, 570, 1, 'ARMOUR', 10, TEXT.dim, { zoom: s });
-    this.fuelLabel = label(this, 652, 1, 'FUEL', 10, TEXT.dim, { zoom: s });
-    this.ceasefireLabel = label(this, 748, 1, 'CEASEFIRE', 10, TEXT.dim, { zoom: s });
-    this.ceasefire = label(this, 748, 12, '', 16, TEXT.ink, { zoom: s, bold: true });
+    label(this, BAR.credits, 1, 'CREDITS', 10, TEXT.dim, { zoom: s });
+    this.credits = label(this, BAR.credits, 12, '', 16, TEXT.brass, { zoom: s, bold: true });
+    this.income = label(this, BAR.credits + 46, 15, '', 12, TEXT.dim, { zoom: s });
+    label(this, BAR.score, 1, 'SCORE', 10, TEXT.dim, { zoom: s });
+    this.hi = label(this, BAR.score + 40, 1, '', 10, TEXT.dim, { zoom: s });
+    this.score = label(this, BAR.score, 12, '', 16, TEXT.ink, { zoom: s, bold: true });
+    this.hqLabel = label(this, BAR.ours, 1, 'YOUR HQ', 10, TEXT.dim, { zoom: s });
+    label(this, BAR.theirs, 1, 'ENEMY HQ', 10, TEXT.dim, { zoom: s });
+    label(this, BAR.armour, 1, 'ARMOUR', 10, TEXT.dim, { zoom: s });
+    this.fuelLabel = label(this, BAR.fuel, 1, 'FUEL', 10, TEXT.dim, { zoom: s });
+    this.ceasefireLabel = label(this, BAR.ceasefire, 1, 'CEASEFIRE', 10, TEXT.dim, { zoom: s });
+    this.ceasefire = label(this, BAR.ceasefire, 12, '', 16, TEXT.ink, { zoom: s, bold: true });
     this.gauges = this.add.graphics();
     this.minimap = this.add.graphics();
+    this.held = [label(this, 0, 0, '', 12, TEXT.ink, { zoom: s, bold: true }), label(this, 0, 0, '', 12, TEXT.ink, { zoom: s, bold: true })];
+    // Edge chevrons and the flash when you go down, under the panels and the wheel.
+    this.overlay = this.add.graphics();
+    // The sound and pause buttons: drawn small in the bar, with tap targets big enough for a thumb.
+    this.buttons = this.add.graphics();
+    const button = (x: number, act: () => void) => this.add.zone(x, BUTTON.h / 2, BUTTON.w, BUTTON.h).setInteractive({ useHandCursor: true })
+      .on('pointerdown', (_p: unknown, _x: unknown, _y: unknown, e: Phaser.Types.Input.EventData) => {
+        e.stopPropagation();
+        act();
+      });
+    button(BAR.sound, () => toggleMute(this.battle));
+    button(BAR.pause, () => this.battle.togglePause());
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    const hint = touch ? 'TOUCH CONTROLS ARE ON THE WAY'
+    const hint = touch ? 'LEFT THUMB FLIES.  TAP GRAB ON YOUR PAD FOR RIFLES, AND AGAIN TO DROP THEM.\nHOLD GRAB AND SLIDE TO CHOOSE A UNIT OR AN ORDER.  THE CANNON FIRES BY ITSELF.'
       : 'TAP GRAB ON YOUR PAD FOR RIFLES, AND AGAIN TO DROP THEM.  HOLD GRAB AND POINT TO CHOOSE A UNIT OR AN ORDER.\nGRAB: X / SHIFT / RIGHT CLICK / B     FIRE: Z / SPACE / CLICK / A     FLY: ARROWS / WASD / STICK';
     this.hint = label(this, W / 2, H - 34, hint, 12, TEXT.ink, { zoom: s, align: 'center' });
     this.hint.setBackgroundColor('#161d1acc').setPadding(8, 2, 8, 2);
@@ -94,8 +117,68 @@ export class HudScene extends Phaser.Scene {
     this.hint.setAlpha(Phaser.Math.Clamp(9 - this.clock, 0, 1)).setVisible(!this.battle.panel());
     this.drawBar();
     this.drawMinimap();
+    this.drawOverlay();
+    this.drawButtons();
     this.drawWheel();
     this.drawPanel();
+  }
+
+  /** The speaker (a cross over it when muted) and II (a triangle while paused), by shape. */
+  private drawButtons() {
+    const g = this.buttons.clear(), muted = isMuted(), paused = this.battle.paused;
+    const box = (cx: number) => {
+      g.fillStyle(COLORS.black).fillRect(cx - 12, 3, 24, 26);
+      g.lineStyle(2, COLORS.line).strokeRect(cx - 11, 4, 22, 24);
+    };
+    let cx = BAR.sound;
+    box(cx);
+    g.fillStyle(COLORS.ink).fillRect(cx - 7, 12, 4, 8).fillTriangle(cx - 4, 16, cx + 1, 9, cx + 1, 23);
+    if (muted) {
+      g.lineStyle(2, COLORS.signal).lineBetween(cx + 3, 12, cx + 9, 20).lineBetween(cx + 9, 12, cx + 3, 20);
+    } else {
+      g.lineStyle(2, COLORS.ink).beginPath().arc(cx + 2, 16, 4, -0.9, 0.9).strokePath().beginPath().arc(cx + 2, 16, 8, -0.8, 0.8).strokePath();
+    }
+    cx = BAR.pause;
+    box(cx);
+    g.fillStyle(COLORS.ink);
+    if (paused) g.fillTriangle(cx - 4, 9, cx - 4, 23, cx + 6, 16);
+    else g.fillRect(cx - 5, 9, 4, 14).fillRect(cx + 2, 9, 4, 14);
+  }
+
+  /**
+   * Over the battlefield: a chevron at the edge for each threat out of sight (the Viper, with its diamond, and a
+   * double chevron for whatever is attacking your HQ), and a white flash when your gunship goes down.
+   */
+  private drawOverlay() {
+    const b = this.battle, g = this.overlay.clear(), s = HUD_SCALE, W = WIDTH * s, H = HEIGHT * s, v = b.view();
+    if (b.flashT > 0 && !reducedMotion()) g.fillStyle(0xffffff, Math.min(0.55, b.flashT * 3.6)).fillRect(0, TOP * s, W, VIEW_H * s);
+    if (b.over || b.paused) return;
+    for (const t of b.threats()) {
+      const sx = (t.x - v.x) * s, sy = (t.y - v.y + TOP) * s;
+      if (sx > 0 && sx < W && sy > TOP * s && sy < H) continue;
+      const ex = Phaser.Math.Clamp(sx, 16, W - 16);
+      // Kept clear of the minimap and the outpost count in the top-right corner.
+      const ey = Phaser.Math.Clamp(sy, ex > W - MINIMAP_W - 24 ? MINIMAP_BOTTOM + 16 : TOP * s + 16, H - 16), a = Math.atan2(sy - ey, sx - ex);
+      const at = (d: number, side: number) => ({ x: ex + Math.cos(a) * d - Math.sin(a) * side, y: ey + Math.sin(a) * d + Math.cos(a) * side });
+      const tri = (back: number, size: number, fill: number) => {
+        const tip = at(back + size, 0), l = at(back - size * 0.8, -size), r = at(back - size * 0.8, size);
+        g.fillStyle(fill).fillTriangle(tip.x, tip.y, l.x, l.y, r.x, r.y);
+      };
+      if (t.kind === 'viper') {
+        tri(4, 13, COLORS.black);
+        tri(4, 10, COLORS.ink);
+        // The enemy's diamond, just behind the chevron.
+        const d = at(-14, 0);
+        const diamond = (r: number, fill: number) => g.fillStyle(fill).fillTriangle(d.x - r, d.y, d.x + r, d.y, d.x, d.y - r).fillTriangle(d.x - r, d.y, d.x + r, d.y, d.x, d.y + r);
+        diamond(8, 0xd8dccd);
+        diamond(6, COLORS.black);
+      } else {
+        for (const back of [6, -8]) {
+          tri(back, 12, COLORS.black);
+          tri(back, 9, COLORS.signal);
+        }
+      }
+    }
   }
 
   /**
@@ -136,36 +219,41 @@ export class HudScene extends Phaser.Scene {
   /** Credits and income, score, both HQs (bars capped round for yours, square for theirs) and your armour. */
   private drawBar() {
     const war = this.battle.war, c = this.battle.craft, g = this.gauges.clear();
+    const still = reducedMotion();
     this.credits.setText(`${war.credits[YOU]}`);
-    this.income.setText(`+${war.incomeOf(YOU)}/s`).setX(150 + this.credits.width + 6);
+    this.income.setText(`+${war.incomeOf(YOU)}/s`).setX(BAR.credits + this.credits.width + 6);
+    // Under attack, the label says so (and blinks, unless motion is reduced).
+    const alarm = this.battle.alarm > 0 && !this.battle.over;
+    this.hqLabel.setText(alarm ? 'YOUR HQ  !' : 'YOUR HQ').setColor(alarm ? TEXT.signal : TEXT.dim)
+      .setAlpha(alarm && !still && Math.floor(this.clock * 4) % 2 ? 0.4 : 1);
     this.score.setText(`${war.score}`.padStart(6, '0'));
     this.hi.setText(`HI ${`${Math.max(this.best, war.score)}`.padStart(6, '0')}`);
     const left = Math.ceil(this.battle.ceasefireLeft()), warn = left <= CEASEFIRE.warn && !this.battle.over;
-    const flash = warn && !reducedMotion() && Math.floor(this.clock * 2) % 2 === 1;
+    const flash = warn && !still && Math.floor(this.clock * 2) % 2 === 1;
     this.ceasefireLabel.setText(this.battle.overtime ? 'OVERTIME' : 'CEASEFIRE').setColor(warn ? TEXT.signal : TEXT.dim);
     this.ceasefire.setText(this.battle.overtime ? 'NEXT GAIN' : `${Math.floor(left / 60)}:${`${left % 60}`.padStart(2, '0')}`)
       .setColor(warn ? TEXT.signal : TEXT.ink).setAlpha(flash ? 0.45 : 1);
     const bar = (x: number, hp: number, round: boolean) => {
-      g.fillStyle(COLORS.black).fillRect(x + 12, 16, 74, 10);
-      g.fillStyle(COLORS.line).fillRect(x + 13, 17, 72, 8);
-      g.fillStyle(0xeef0e6).fillRect(x + 13, 17, Math.round((72 * hp) / HQ.hp), 8);
+      g.fillStyle(COLORS.black).fillRect(x + 12, 16, 58, 10);
+      g.fillStyle(COLORS.line).fillRect(x + 13, 17, 56, 8);
+      g.fillStyle(0xeef0e6).fillRect(x + 13, 17, Math.round((56 * hp) / HQ.hp), 8);
       if (round) g.fillStyle(COLORS.black).fillCircle(x + 5, 21, 6).fillStyle(0xeef0e6).fillCircle(x + 5, 21, 4);
       else g.fillStyle(0xd8dccd).fillRect(x - 1, 15, 12, 12).fillStyle(COLORS.black).fillRect(x, 16, 10, 10);
     };
-    bar(350, war.hqs[YOU].hp, true);
-    bar(460, war.hqs[ENEMY].hp, false);
+    bar(BAR.ours, war.hqs[YOU].hp, true);
+    bar(BAR.theirs, war.hqs[ENEMY].hp, false);
     for (let i = 0; i < ARMOUR.max; i++) {
-      const x = 570 + i * 14;
+      const x = BAR.armour + i * 14;
       g.fillStyle(COLORS.black).fillRect(x, 15, 11, 11);
       if (i < c.armour && c.down <= 0) g.fillStyle(0xeef0e6).fillRect(x + 1, 16, 9, 9);
       else g.lineStyle(1, COLORS.line).strokeRect(x + 1.5, 16.5, 8, 8);
     }
     // Fuel: a bar marked in quarters; the label says when it's low or empty.
-    const fuel = c.down > 0 ? 1 : c.fuel, low = fuel <= FUEL.low, blink = Math.floor(this.clock * 3) % 2 === 0;
-    g.fillStyle(COLORS.black).fillRect(652, 16, 82, 10);
-    g.fillStyle(COLORS.line).fillRect(653, 17, 80, 8);
-    g.fillStyle(low && blink ? 0xffffff : 0xeef0e6).fillRect(653, 17, Math.round(80 * fuel), 8);
-    for (let q = 1; q < 4; q++) g.fillStyle(COLORS.black).fillRect(653 + q * 20, 17, 1, 8);
+    const fuel = c.down > 0 ? 1 : c.fuel, low = fuel <= FUEL.low, blink = !still && Math.floor(this.clock * 3) % 2 === 0, f = BAR.fuel;
+    g.fillStyle(COLORS.black).fillRect(f, 16, 66, 10);
+    g.fillStyle(COLORS.line).fillRect(f + 1, 17, 64, 8);
+    g.fillStyle(low && blink ? 0xffffff : 0xeef0e6).fillRect(f + 1, 17, Math.round(64 * fuel), 8);
+    for (let q = 1; q < 4; q++) g.fillStyle(COLORS.black).fillRect(f + 1 + q * 16, 17, 1, 8);
     this.fuelLabel.setText(fuel <= 0 ? 'FUEL EMPTY' : low ? 'FUEL LOW' : 'FUEL').setColor(low ? TEXT.signal : TEXT.dim);
   }
 
@@ -249,10 +337,18 @@ export class HudScene extends Phaser.Scene {
     }
     const v = this.battle.view();
     g.lineStyle(1, 0xffffff, 0.8).strokeRect(px(v.x) + 0.5, py(v.y) + 0.5, Math.round(v.w * k), Math.round(v.h * k));
-    if (Math.floor(this.clock * 4) % 2 === 0) {
+    if (reducedMotion() || Math.floor(this.clock * 4) % 2 === 0) {
       const c = this.battle.craft;
       g.fillStyle(0xffffff).fillRect(px(c.x) - 2, py(c.y) - 2, 4, 4);
     }
+    // Outposts held, the ceasefire's first test: a white cross for yours, a black square for theirs.
+    const [mine, theirs2] = this.battle.held(), ty = y0 + mh + 4;
+    g.fillStyle(COLORS.black, 0.85).fillRect(x0 - 2, ty, mw + 4, 18);
+    const cx1 = x0 + 10, cx2 = x0 + mw / 2 + 10, cy = ty + 9;
+    g.fillStyle(COLORS.black).fillRect(cx1 - 5, cy - 5, 11, 11).fillStyle(0xffffff).fillRect(cx1 - 1, cy - 5, 3, 11).fillRect(cx1 - 5, cy - 1, 11, 3);
+    g.fillStyle(0xd8dccd).fillRect(cx2 - 5, cy - 5, 11, 11).fillStyle(COLORS.black).fillRect(cx2 - 4, cy - 4, 9, 9);
+    this.held[0].setText(`${mine}`).setPosition(cx1 + 10, ty + 1);
+    this.held[1].setText(`${theirs2}`).setPosition(cx2 + 10, ty + 1);
   }
 }
 
