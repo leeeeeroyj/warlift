@@ -71,8 +71,8 @@ export class TitleScene extends Phaser.Scene {
       keep(label(this, x - 3, 147, keys, 7, TEXT.ink, { align: 'right' }));
       keep(label(this, x + 3, 147, actions, 7, TEXT.dim));
     };
-    column(120, 'KEYBOARD + MOUSE', 'ARROWS / WASD\nZ / SPACE / CLICK\nX / SHIFT / R-CLICK\nM\nESC', 'FLY\nFIRE\nGRAB\nSOUND\nTITLE');
-    column(300, 'CONTROLLER', 'L-STICK / D-PAD\nA / RT / R-STICK\nB / X / RB\nY\nBACK', 'FLY\nFIRE\nGRAB\nSOUND\nTITLE');
+    column(120, 'KEYBOARD + MOUSE', 'ARROWS / WASD\nZ / SPACE / CLICK\nX / SHIFT / R-CLICK\nHOLD GRAB + ARROWS / DRAG\nM\nESC', 'FLY\nFIRE\nGRAB\nCHOOSE\nSOUND\nTITLE');
+    column(300, 'CONTROLLER', 'L-STICK / D-PAD\nA / RT / R-STICK\nB / X / RB\nHOLD GRAB + STICK\nY\nBACK', 'FLY\nFIRE\nGRAB\nCHOOSE\nSOUND\nTITLE');
     this.padStatus = text(cx, 212, '', 7, TEXT.dim);
 
     const uiCam = this.cameras.add(0, 0, WIDTH * RENDER_SCALE, HEIGHT * RENDER_SCALE).setZoom(RENDER_SCALE).centerOn(WIDTH / 2, HEIGHT / 2);

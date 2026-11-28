@@ -4,7 +4,7 @@ import { hz, type Synth } from './synth';
 
 export type SfxName =
   | 'cannon' | 'rifle' | 'gun' | 'winch' | 'buy' | 'drop' | 'capture' | 'lose' | 'kill' | 'hit' | 'boom' | 'blast'
-  | 'coin' | 'no' | 'warn';
+  | 'coin' | 'no' | 'warn' | 'open' | 'tick' | 'tank' | 'sam' | 'samWarn' | 'refuel' | 'low';
 
 export class Sfx {
   private last = new Map<SfxName, number>();
@@ -68,6 +68,34 @@ export class Sfx {
       case 'coin':
         s.fm(hz(83), 0.09, 0.1, { ratio: 2, index: 1 });
         s.fm(hz(88), 0.22, 0.1, { ratio: 2, index: 1 }, t + 0.07);
+        break;
+      case 'open':
+        s.fm(hz(52), 0.12, 0.14, { ratio: 2, index: 2, glide: 1.5 });
+        s.noise(0.04, 0.1, 'bandpass', 2400);
+        break;
+      case 'tick':
+        s.noise(0.015, 0.14, 'highpass', 4000);
+        s.fm(hz(83), 0.04, 0.06, { index: 0.5 });
+        break;
+      case 'tank':
+        s.noise(0.3, 0.3, 'lowpass', 700);
+        s.fm(90, 0.3, 0.26, { glide: 0.4, index: 2.5 });
+        break;
+      case 'sam':
+        s.noise(0.5, 0.18, 'bandpass', 2200, 1.5);
+        s.fm(hz(76), 0.45, 0.08, { glide: 2.2, index: 1 });
+        break;
+      case 'samWarn':
+        // Two high beeps: a lock-on.
+        s.fm(hz(91), 0.07, 0.12, { index: 0.3, type: 'square' });
+        s.fm(hz(91), 0.07, 0.12, { index: 0.3, type: 'square' }, t + 0.12);
+        break;
+      case 'refuel':
+        [64, 67, 71].forEach((m, i) => s.fm(hz(m), 0.12, 0.07, { ratio: 2, index: 0.8 }, t + i * 0.06));
+        break;
+      case 'low':
+        s.fm(hz(76), 0.18, 0.1, { index: 1, type: 'triangle' });
+        s.fm(hz(71), 0.28, 0.1, { index: 1, type: 'triangle' }, t + 0.2);
         break;
       case 'no':
         s.fm(140, 0.14, 0.14, { ratio: 1.01, index: 4, type: 'square' });

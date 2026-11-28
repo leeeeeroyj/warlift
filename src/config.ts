@@ -74,23 +74,43 @@ export const CANNON = { interval: 0.16, speed: 340, range: 130, spread: 0.04, da
  */
 export const EFFECTS = { maxParticles: 1400, maxDecals: 60, wind: 7, wash: 22, washPerSpeed: 0.22 };
 
+export type ShotKind = 'rifle' | 'gun' | 'shell' | 'missile';
 export type Kind = 'infantry' | 'scout' | 'sam' | 'tank';
 export type Order = 'push' | 'patrol' | 'hold' | 'take';
 
 /**
  * The four units, the same for both sides. Speeds in px/s, ranges in px, `rate` seconds between shots, `crate` the
  * credits a destroyed one drops, `r` its footprint, `tall` how high a cannon round must be to pass over it, `carry`
- * the gunship's speed while carrying it. Milestone 2 fields infantry only.
+ * the gunship's speed while carrying it. `shot` is what it fires at the ground. A unit with `warn` shows it's about
+ * to fire for that many seconds first. The SAM site also fires `airShot` at a gunship within `airRange`, and the tank's
+ * shells do `hq` times their damage to an HQ. Only scout cars fire on the move.
  */
 export const UNITS: Record<Kind, {
   sprite: string; cost: number; hp: number; speed: number; range: number; rate: number; damage: number;
   points: number; crate: number; order: Order; r: number; tall: number; carry: number;
+  shot: ShotKind; warn?: number; airRange?: number; airShot?: ShotKind; hq?: number;
 }> = {
-  infantry: { sprite: 'infantry', cost: 10, hp: 2, speed: 16, range: 40, rate: 1.0, damage: 1, points: 50, crate: 5, order: 'take', r: 4, tall: 9, carry: 0.85 },
-  scout: { sprite: 'recon', cost: 20, hp: 3, speed: 42, range: 38, rate: 0.55, damage: 1, points: 100, crate: 10, order: 'patrol', r: 5, tall: 9, carry: 0.75 },
-  sam: { sprite: 'aa', cost: 25, hp: 4, speed: 8, range: 24, rate: 1.5, damage: 2, points: 150, crate: 12, order: 'hold', r: 5, tall: 10, carry: 0.7 },
-  tank: { sprite: 'tank', cost: 40, hp: 8, speed: 12, range: 62, rate: 1.7, damage: 3, points: 250, crate: 20, order: 'push', r: 6, tall: 10, carry: 0.55 },
+  infantry: { sprite: 'infantry', cost: 10, hp: 2, speed: 16, range: 40, rate: 1.0, damage: 1, points: 50, crate: 5, order: 'take', r: 4, tall: 9, carry: 0.85, shot: 'rifle' },
+  scout: { sprite: 'recon', cost: 20, hp: 3, speed: 42, range: 38, rate: 0.55, damage: 1, points: 100, crate: 10, order: 'patrol', r: 5, tall: 9, carry: 0.75, shot: 'rifle' },
+  sam: { sprite: 'aa', cost: 25, hp: 4, speed: 8, range: 24, rate: 1.5, damage: 2, points: 150, crate: 12, order: 'hold', r: 5, tall: 10, carry: 0.7, shot: 'rifle', warn: 0.5, airRange: 62, airShot: 'missile' },
+  tank: { sprite: 'tank', cost: 40, hp: 8, speed: 12, range: 62, rate: 1.7, damage: 3, points: 250, crate: 20, order: 'push', r: 6, tall: 10, carry: 0.55, shot: 'shell', warn: 0.35, hq: 2 },
 };
+
+/** The buy wheel and the order wheel: up, right, down, left. */
+export const BUY: Kind[] = ['infantry', 'scout', 'tank', 'sam'];
+export const ORDERS: Order[] = ['push', 'patrol', 'hold', 'take'];
+
+/**
+ * Holding GRAB opens the wheel after `hold` seconds, or at once if you point past `point` (of a full stick push).
+ * While it's open, time runs at `slow`. With the mouse, dragging `drag` game px is a full push.
+ */
+export const WHEEL = { hold: 0.18, point: 0.6, pick: 0.5, slow: 1 / 3, drag: 10 };
+
+/**
+ * The gunship's fuel lasts `secs` seconds away from your pads and refills over them at `refill` of a tank a second.
+ * Empty, it flies at `empty` of its speed; below `low` the HUD warns.
+ */
+export const FUEL = { secs: 75, refill: 0.4, empty: 0.45, low: 0.2 };
 
 /**
  * The rules of the ground war. Credits: each side starts with `startCredits` and earns `income.hq` a second plus
@@ -106,10 +126,21 @@ export const RULES = {
   padR: 20,
   liftR: 12,
   crate: { life: 12, blink: 3, r: 12 },
-  /** Ground shots: speed px/s and life s (so range = speed × life). */
-  rifle: { speed: 120, life: 0.5 },
-  gun: { speed: 150, life: 0.6 },
 };
+
+/**
+ * Shots: speed px/s and life s (so range = speed × life). Rifles and shells hit the ground and are stopped by cover;
+ * missiles hit only the air; the HQ guns fire from the roof at either.
+ */
+export const SHOTS: Record<ShotKind, { speed: number; life: number; ground: boolean; air: boolean; cover: boolean }> = {
+  rifle: { speed: 120, life: 0.5, ground: true, air: false, cover: true },
+  shell: { speed: 95, life: 0.8, ground: true, air: false, cover: true },
+  missile: { speed: 170, life: 0.5, ground: false, air: true, cover: false },
+  gun: { speed: 150, life: 0.6, ground: true, air: true, cover: false },
+};
+
+/** The flow field's cell size, px, and how far past an obstacle's edge a cell counts as blocked. */
+export const NAV = { cell: 8, margin: 5 };
 
 /** Each HQ: hit points, and a roof gun that flashes `warn` seconds before each shot at anything within `range`. */
 export const HQ = { hp: 100, range: 74, rate: 0.9, warn: 0.3, damage: 1 };
@@ -121,7 +152,8 @@ export const ARMOUR = { max: 5, down: 3, safe: 2, repair: 1.5 };
 export const SCORE = { outpost: 300, deep: [700, 1000], hqHit: 10 };
 
 /**
- * Until the Viper arrives (milestone 4), the enemy sends infantry on foot from its HQ: `size` squads, the first
- * after `first` seconds and then every `every`, with no more than `cap` of its units in the field.
+ * Until the Viper arrives (milestone 4), the enemy sends units on foot from its HQ, paid for from its own credits:
+ * `size` rifle squads, the first after `first` seconds and then every `every`, plus the next of `extra` in turn when it
+ * can afford it, with no more than `cap` of its units in the field.
  */
-export const WAVES = { first: 25, every: 30, size: 2, cap: 12 };
+export const WAVES = { first: 25, every: 30, size: 2, cap: 12, extra: ['scout', 'tank', 'sam'] as Kind[] };

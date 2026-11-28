@@ -14,7 +14,12 @@ const clock = () => evaluate(`${W}.clock`);
 const wait = async (secs) => { const end = (await clock()) + secs; await until(async () => (await clock()) >= end, 60000); };
 const put = (x, y, extra = '') => evaluate(`Object.assign(${B}.craft, { x: ${x}, y: ${y}, vx: 0, vy: 0 ${extra} })`);
 const craft = () => evaluate(`(() => { const c = ${B}.craft; return { x: c.x, y: c.y, carry: c.carry, armour: c.armour, down: c.down, safe: c.safe }; })()`);
-const grab = () => tap('x', 60);
+/** A tap of GRAB, which acts on release: wait for two frames after it so the release has been read. */
+const grab = async () => {
+  await tap('x', 60);
+  const r = await evaluate(`${B}.realClock`);
+  await until(async () => (await evaluate(`${B}.realClock`)) > r + 0.06, 5000);
+};
 
 await until(() => evaluate(`!!(window.__warlift && __warlift.scene.isActive('title'))`));
 await sleep(500);
@@ -163,8 +168,8 @@ check('with too few credits it buys nothing', (await craft()).carry === null && 
 // --- The enemy's wave walks out to take outposts ---
 await evaluate(`${W}.clear(); ${W}.nextWave = ${W}.clock`);
 await wait(0.2);
-const wave = await evaluate(`${W}.units.filter((u) => u.side === 1).map((u) => u.order)`);
-check('an enemy wave walks out on TAKE', wave.length === 2 && wave.every((o) => o === 'take'), JSON.stringify(wave));
+const wave = await evaluate(`${W}.units.filter((u) => u.side === 1 && u.kind === 'infantry').map((u) => u.order)`);
+check('an enemy wave\'s rifle squads walk out on TAKE', wave.length === 2 && wave.every((o) => o === 'take'), JSON.stringify(wave));
 const x0 = await evaluate(`${W}.units.filter((u) => u.side === 1)[0].x`);
 await wait(2);
 check('  toward the outposts', (await evaluate(`${W}.units.filter((u) => u.side === 1)[0].x`)) < x0 - 20);

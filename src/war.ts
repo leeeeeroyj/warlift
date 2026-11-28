@@ -1,8 +1,9 @@
 // The ground war, apart from any drawing: units and their orders, outposts changing hands, the HQs and their guns,
 // ground fire, crates, credits, score and the enemy's waves. The battle scene flies the gunship, draws all this, and
 // hears about what happens through `WarEvents`.
-import { HQ, RULES, SCORE, UNITS, WAVES, type Kind, type Order } from './config';
+import { HQ, RULES, SCORE, SHOTS, UNITS, WAVES, type Kind, type Order, type ShotKind } from './config';
 import type { MapDef, Point } from './maps';
+import { Nav, segmentDistance, type Obstacle } from './nav';
 
 export const YOU = 0;
 export const ENEMY = 1;
@@ -27,6 +28,10 @@ export interface Unit {
   goal: Outpost | null;
   /** Seconds left of the white flash after a hit. */
   flash: number;
+  /** Seconds until a unit with a warning fires at `aim` (at the air if `air`). */
+  warn: number;
+  aim: Point | null;
+  air: boolean;
   moving: boolean;
   dead: boolean;
 }
@@ -72,7 +77,9 @@ export interface Shot {
   life: number;
   damage: number;
   side: Side;
-  kind: 'rifle' | 'gun';
+  kind: ShotKind;
+  /** Times its damage to an HQ. */
+  hq: number;
 }
 
 /** A gunship as the ground sees it: where it is and whether it can be shot. */
@@ -86,6 +93,8 @@ export interface Flyer {
 export interface WarEvents {
   fired(s: Shot): void;
   gunWarn(hq: Hq): void;
+  /** A unit with a warning has picked a target: `air` if it's a gunship. */
+  unitWarn(u: Unit, air: boolean): void;
   unitHit(u: Unit): void;
   unitDown(u: Unit, by: Side): void;
   hqHit(hq: Hq, damage: number): void;
@@ -95,12 +104,6 @@ export interface WarEvents {
   neutralised(o: Outpost, was: Side): void;
   crateTaken(c: Crate, f: Flyer): void;
   shotLanded(s: Shot): void;
-}
-
-interface Obstacle {
-  x: number;
-  y: number;
-  r: number;
 }
 
 export class War {
@@ -114,9 +117,13 @@ export class War {
   /** Seconds of play, for the waves. */
   clock = 0;
   nextWave: number = WAVES.first;
+  /** Which of `WAVES.extra` the enemy buys next. */
+  private extra = 0;
+  readonly nav: Nav;
+  /** Woods and rock fields, which stop ground fire. */
+  private cover: Obstacle[];
   private income = 0;
   private ids = 0;
-  private obstacles: Obstacle[];
 
   constructor(readonly map: MapDef, private readonly on: WarEvents) {
     this.outposts = map.outposts.map((p, i) => ({ i, x: p.x, y: p.y, owner: null, prog: 0 }));
@@ -127,11 +134,18 @@ export class War {
         hp: HQ.hp, cool: 0, warn: 0, aim: null, hit: 0,
       };
     }) as [Hq, Hq];
-    // Units walk round the woods, the rock fields and the ponds; they step over anything smaller.
-    this.obstacles = [
+    // Units walk round the woods, the rock fields and the ponds; they step over anything smaller. Fire is stopped a
+    // little inside the edge of woods and rocks, so a unit standing at the edge can still shoot out.
+    this.nav = new Nav(map, [
       ...map.cover.map((c) => ({ x: c.x, y: c.y, r: c.kind === 'woods' ? c.r * 1.05 : c.r })),
       ...map.ponds.map((p) => ({ x: p.x, y: p.y, r: p.r * 1.7 })),
-    ];
+    ]);
+    this.cover = map.cover.map((c) => ({ x: c.x, y: c.y, r: c.r * 0.85 }));
+  }
+
+  /** True if nothing stops ground fire between `a` and `b`. */
+  lineOfFire(a: Point, b: Point) {
+    return this.cover.every((c) => segmentDistance(c, a, b) >= c.r);
   }
 
   /** Income this side earns a second. */
@@ -155,7 +169,8 @@ export class War {
     const st = UNITS[kind];
     const u: Unit = {
       id: ++this.ids, side, kind, x, y, hp: st.hp, order, ax: x, ay: y, cool: Math.random() * st.rate,
-      face: side === YOU ? 1 : -1, ang: Math.random() * Math.PI * 2, goal: null, flash: 0, moving: false, dead: false,
+      face: side === YOU ? 1 : -1, ang: Math.random() * Math.PI * 2, goal: null, flash: 0, warn: 0, aim: null, air: false,
+      moving: false, dead: false,
     };
     this.pushOut(u);
     u.ax = u.x;
@@ -214,7 +229,7 @@ export class War {
   update(dt: number, flyers: Flyer[]) {
     this.clock += dt;
     this.waves();
-    this.updateUnits(dt);
+    this.updateUnits(dt, flyers);
     this.updateHqs(dt, flyers);
     this.updateShots(dt, flyers);
     this.updateOutposts(dt);
@@ -235,13 +250,31 @@ export class War {
     }
   }
 
-  /** The enemy's infantry, on foot from its HQ until the Viper can fly them in. */
+  /**
+   * The enemy's units, on foot from its HQ until the Viper can fly them in, bought with its own credits: rifle squads
+   * to take outposts, then a scout car, a tank or a SAM site in turn. A SAM site sets up at the enemy's front.
+   */
   private waves() {
     if (this.clock < this.nextWave) return;
     this.nextWave += WAVES.every;
     const hq = this.hqs[ENEMY];
-    const field = this.units.filter((u) => u.side === ENEMY).length;
-    for (let i = 0; i < Math.min(WAVES.size, WAVES.cap - field); i++) this.spawn(ENEMY, 'infantry', hq.pad.x - 10, hq.pad.y - 8 + i * 10, 'take');
+    let room = WAVES.cap - this.units.filter((u) => u.side === ENEMY).length, row = 0;
+    const buy = (kind: Kind) => {
+      if (room <= 0 || this.credits[ENEMY] < UNITS[kind].cost) return null;
+      this.credits[ENEMY] -= UNITS[kind].cost;
+      room--;
+      return this.spawn(ENEMY, kind, hq.pad.x - 10, hq.pad.y - 12 + 10 * row++);
+    };
+    for (let i = 0; i < WAVES.size; i++) buy('infantry');
+    const u = buy(WAVES.extra[this.extra % WAVES.extra.length]);
+    if (!u) return;
+    this.extra++;
+    if (u.kind === 'sam') {
+      const front = this.outposts.filter((o) => o.owner === ENEMY).sort((a, b) => a.x - b.x)[0];
+      const at = front ? { x: front.x - 24, y: front.y + 8 } : { x: hq.pad.x - 40, y: hq.pad.y };
+      u.ax = at.x;
+      u.ay = at.y;
+    }
   }
 
   private assignGoal(u: Unit) {
@@ -286,36 +319,67 @@ export class War {
     return { x: hq.x + (u.side === YOU ? -st.range + 8 : st.range - 8), y: hq.y + 10 };
   }
 
-  private target(u: Unit): Unit | Hq | null {
-    const st = UNITS[u.kind];
-    const t = nearest(this.units, u, (e) => e.side !== u.side && !e.dead && dist(e, u) < st.range);
-    if (t) return t;
+  /**
+   * What a unit fires at: an enemy gunship in reach of a SAM site first (unless a ground target is much nearer),
+   * then the nearest enemy unit it can see, then the enemy HQ.
+   */
+  private target(u: Unit, flyers: Flyer[]): { t: Point; air: boolean; hq: boolean } | null {
+    const st = UNITS[u.kind], from = { x: u.x, y: u.y - 4 };
+    const e = nearest(this.units, u, (e) => e.side !== u.side && !e.dead && dist(e, u) < st.range && this.lineOfFire(from, { x: e.x, y: e.y - 4 }));
+    if (st.airRange) {
+      const f = nearest(flyers, u, (f) => f.side !== u.side && f.targetable && dist(f, u) < st.airRange!);
+      if (f && (!e || dist(f, u) < dist(e, u) + 40)) return { t: f, air: true, hq: false };
+    }
+    if (e) return { t: e, air: false, hq: false };
     const hq = this.hqs[other(u.side)];
-    return hq.hp > 0 && dist(hq, u) < st.range + 10 ? hq : null;
+    return hq.hp > 0 && dist(hq, u) < st.range + 10 && this.lineOfFire(from, hq) ? { t: hq, air: false, hq: true } : null;
   }
 
-  private fire(from: Point, side: Side, to: Point, kind: Shot['kind'], damage: number) {
-    const spec = RULES[kind], dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy) || 1;
-    const s: Shot = { x: from.x, y: from.y, vx: (dx / d) * spec.speed, vy: (dy / d) * spec.speed, life: spec.life, damage, side, kind };
+  private fire(from: Point, side: Side, to: Point, kind: ShotKind, damage: number, hq = 1) {
+    const spec = SHOTS[kind], dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy) || 1;
+    const s: Shot = { x: from.x, y: from.y, vx: (dx / d) * spec.speed, vy: (dy / d) * spec.speed, life: spec.life, damage, side, kind, hq };
     this.shots.push(s);
     this.on.fired(s);
   }
 
-  private updateUnits(dt: number) {
+  private shoot(u: Unit, to: Point, air: boolean) {
+    const st = UNITS[u.kind];
+    this.fire({ x: u.x, y: u.y - 4 }, u.side, to, air ? st.airShot! : st.shot, st.damage, st.hq ?? 1);
+    if (Math.abs(to.x - u.x) > 1) u.face = to.x > u.x ? 1 : -1;
+  }
+
+  private updateUnits(dt: number, flyers: Flyer[]) {
     for (const u of this.units) {
       if (u.dead) continue;
       const st = UNITS[u.kind];
       u.cool -= dt;
       u.flash -= dt;
-      const t = this.target(u);
+      // A unit showing its warning stands still until it fires.
+      if (u.warn > 0) {
+        u.warn -= dt;
+        if (u.warn <= 0 && u.aim) {
+          this.shoot(u, u.aim, u.air);
+          u.aim = null;
+        }
+        u.moving = false;
+        this.pushOut(u);
+        continue;
+      }
+      const t = this.target(u, flyers);
       if (t && u.cool <= 0) {
         u.cool = st.rate;
-        this.fire({ x: u.x, y: u.y - 4 }, u.side, { x: t.x, y: t.y - 4 }, 'rifle', st.damage);
-        if (Math.abs(t.x - u.x) > 1) u.face = t.x > u.x ? 1 : -1;
+        const to = { x: t.t.x, y: t.t.y - (t.air || t.hq ? 0 : 4) };
+        if (st.warn) {
+          u.warn = st.warn;
+          u.aim = to;
+          u.air = t.air;
+          if (Math.abs(to.x - u.x) > 1) u.face = to.x > u.x ? 1 : -1;
+          this.on.unitWarn(u, t.air);
+        } else this.shoot(u, to, false);
       }
-      // Infantry stop to fight; anything faster fights on the move.
+      // Scout cars fight on the move; anything else stops to fight a unit.
       const g = this.goalPoint(u, dt);
-      u.moving = !(t && u.kind === 'infantry') && this.steer(u, g, st.speed, dt);
+      u.moving = !(t && !t.hq && u.kind !== 'scout') && this.steer(u, g, st.speed, dt);
       this.pushOut(u);
     }
     // Keep units from standing on one spot.
@@ -334,23 +398,13 @@ export class War {
     this.units = this.units.filter((u) => !u.dead);
   }
 
-  /** Walks toward `to`, turning along anything in the way. True if it moved. */
-  private steer(u: Unit, to: Point, speed: number, dt: number) {
+  /** Walks toward `goal`, round anything in the way. True if it moved. */
+  private steer(u: Unit, goal: Point, speed: number, dt: number) {
+    if (dist(u, goal) < 1.5) return false;
+    const to = this.nav.next(u, goal, UNITS[u.kind].r);
     const dx = to.x - u.x, dy = to.y - u.y, d = Math.hypot(dx, dy);
-    if (d < 1.5) return false;
-    let vx = dx / d, vy = dy / d;
-    const r = UNITS[u.kind].r;
-    for (const p of this.obstacles) {
-      const ox = u.x + vx * 14 - p.x, oy = u.y + vy * 14 - p.y;
-      if (Math.hypot(ox, oy) < p.r + r + 3) {
-        // Slide round the side it's already on.
-        const s = ox * vy - oy * vx > 0 ? 1 : -1;
-        const nx = vx * 0.25 - vy * s, ny = vy * 0.25 + vx * s, n = Math.hypot(nx, ny);
-        vx = nx / n;
-        vy = ny / n;
-      }
-    }
-    const step = Math.min(speed * dt, d);
+    if (d < 0.5) return false;
+    const vx = dx / d, vy = dy / d, step = Math.min(speed * dt, d);
     u.x += vx * step;
     u.y += vy * step;
     if (Math.abs(vx) > 0.25) u.face = vx > 0 ? 1 : -1;
@@ -359,7 +413,7 @@ export class War {
 
   private pushOut(u: Unit) {
     const r = UNITS[u.kind].r;
-    for (const p of this.obstacles) {
+    for (const p of this.nav.obstacles) {
       const dx = u.x - p.x, dy = u.y - p.y, d = Math.hypot(dx, dy), m = p.r + r;
       if (d < m && d > 0.01) {
         u.x = p.x + (dx / d) * m;
@@ -404,20 +458,28 @@ export class War {
         this.on.shotLanded(s);
         continue;
       }
-      const u = this.units.find((e) => !e.dead && e.side !== s.side && Math.hypot(s.x - e.x, s.y - (e.y - 4)) < UNITS[e.kind].r + 2);
-      if (u) {
-        this.damageUnit(u, s.damage, s.side);
+      const spec = SHOTS[s.kind];
+      if (spec.ground) {
+        const u = this.units.find((e) => !e.dead && e.side !== s.side && Math.hypot(s.x - e.x, s.y - (e.y - 4)) < UNITS[e.kind].r + 2);
+        if (u) {
+          this.damageUnit(u, s.damage, s.side);
+          s.life = 0;
+          continue;
+        }
+        const hq = this.hqs[other(s.side)];
+        if (hq.hp > 0 && Math.hypot(s.x - hq.x, s.y - (hq.y - 6)) < 9) {
+          this.damageHq(hq, s.damage * s.hq, s.side);
+          s.life = 0;
+          continue;
+        }
+      }
+      // Woods and rocks stop rifle rounds and shells.
+      if (spec.cover && this.cover.some((c) => Math.hypot(s.x - c.x, s.y + 4 - c.y) < c.r)) {
         s.life = 0;
+        this.on.shotLanded(s);
         continue;
       }
-      const hq = this.hqs[other(s.side)];
-      if (hq.hp > 0 && Math.hypot(s.x - hq.x, s.y - (hq.y - 6)) < 9) {
-        this.damageHq(hq, s.damage, s.side);
-        s.life = 0;
-        continue;
-      }
-      // Only the HQ guns reach the air.
-      if (s.kind === 'gun') {
+      if (spec.air) {
         const f = flyers.find((f) => f.side !== s.side && f.targetable && Math.hypot(s.x - f.x, s.y - f.y) < 8);
         if (f) {
           this.on.flyerHit(f, s.damage, s.x, s.y);

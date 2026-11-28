@@ -1,9 +1,13 @@
 import Phaser from 'phaser';
-import { ARMOUR, COLORS, HEIGHT, HQ, HUD_SCALE, TEXT, TOP, WIDTH } from '../config';
+import { ARMOUR, BUY, COLORS, FUEL, HEIGHT, HQ, HUD_SCALE, ORDERS, TEXT, TOP, UNITS, VIEW_H, WIDTH, type Kind } from '../config';
 import { label } from '../text';
 import { fitCamera } from '../view';
 import { ENEMY, YOU } from '../war';
-import type { BattleScene } from './BattleScene';
+import { glyph, type BattleScene } from './BattleScene';
+
+/** The wheel's four directions: up, right, down, left. */
+const DIRS = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
+const NAMES: Record<Kind, string> = { infantry: 'RIFLES', scout: 'SCOUT CAR', tank: 'TANK', sam: 'SAM SITE' };
 
 /** Everything drawn over the battle: a soft vignette, the top bar, the map in the corner and the hint strip. Coordinates are 2× game px. */
 export class HudScene extends Phaser.Scene {
@@ -15,6 +19,8 @@ export class HudScene extends Phaser.Scene {
   private score!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Container;
   private hint!: Phaser.GameObjects.Text;
+  private fuelLabel!: Phaser.GameObjects.Text;
+  private wheel!: { box: Phaser.GameObjects.Graphics; title: Phaser.GameObjects.Text; icons: Phaser.GameObjects.Image[]; labels: Phaser.GameObjects.Text[] };
   private clock = 0;
 
   constructor() {
@@ -42,14 +48,21 @@ export class HudScene extends Phaser.Scene {
     label(this, 350, 1, 'YOUR HQ', 10, TEXT.dim, { zoom: s });
     label(this, 460, 1, 'ENEMY HQ', 10, TEXT.dim, { zoom: s });
     label(this, 570, 1, 'ARMOUR', 10, TEXT.dim, { zoom: s });
+    this.fuelLabel = label(this, 652, 1, 'FUEL', 10, TEXT.dim, { zoom: s });
     this.gauges = this.add.graphics();
     this.minimap = this.add.graphics();
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     const hint = touch ? 'TOUCH CONTROLS ARE ON THE WAY'
-      : 'GRAB ON YOUR PAD BUYS A RIFLE SQUAD.  GRAB AGAIN DROPS IT: IT WALKS TO THE NEAREST OUTPOST AND TAKES IT.\nGRAB: X / SHIFT / RIGHT CLICK / B     FIRE: Z / SPACE / CLICK / A     FLY: ARROWS / WASD / STICK';
+      : 'TAP GRAB ON YOUR PAD FOR RIFLES, AND AGAIN TO DROP THEM.  HOLD GRAB AND POINT TO CHOOSE A UNIT OR AN ORDER.\nGRAB: X / SHIFT / RIGHT CLICK / B     FIRE: Z / SPACE / CLICK / A     FLY: ARROWS / WASD / STICK';
     this.hint = label(this, W / 2, H - 34, hint, 12, TEXT.ink, { zoom: s, align: 'center' });
     this.hint.setBackgroundColor('#161d1acc').setPadding(8, 2, 8, 2);
     this.banner = this.add.container(W / 2, H / 2).setVisible(false);
+    this.wheel = {
+      box: this.add.graphics(),
+      title: label(this, 0, 0, '', 12, TEXT.ink, { zoom: s, align: 'center' }).setStroke('#0b0d0b', 4),
+      icons: BUY.map((k) => this.add.image(0, 0, UNITS[k].sprite).setScale(2)),
+      labels: DIRS.map(() => label(this, 0, 0, '', 10, TEXT.ink, { zoom: s }).setStroke('#0b0d0b', 4)),
+    };
   }
 
   update(_time: number, delta: number) {
@@ -58,7 +71,43 @@ export class HudScene extends Phaser.Scene {
     this.hint.setAlpha(Phaser.Math.Clamp(9 - this.clock, 0, 1));
     this.drawBar();
     this.drawMinimap();
+    this.drawWheel();
     this.drawBanner();
+  }
+
+  /**
+   * The GRAB wheel, round the gunship while time runs slow: four units to buy (each with its cost) or four orders.
+   * The picked one is boxed twice and lit; one you can't afford is faded and struck through.
+   */
+  private drawWheel() {
+    const b = this.battle, w = b.wheel, ui = this.wheel, s = HUD_SCALE, g = ui.box.clear();
+    const shown = w.open;
+    ui.title.setVisible(shown);
+    for (const o of [...ui.icons, ...ui.labels]) o.setVisible(false);
+    if (!shown) return;
+    const v = b.view(), c = b.craft, credits = b.war.credits[YOU];
+    g.fillStyle(0x0a0e0c, 0.5).fillRect(0, TOP * s, WIDTH * s, VIEW_H * s);
+    // Game px, kept far enough from the edges for the boxes, their labels and the title above them.
+    const cx = Math.round(Phaser.Math.Clamp(c.x - v.x, 80, WIDTH - 80)), cy = Math.round(Phaser.Math.Clamp(c.y - v.y + TOP - 10, TOP + 52, HEIGHT - 44));
+    const buy = w.kind === 'buy';
+    ui.title.setText(buy ? `BUY  ·  ${credits} CREDITS` : `ORDERS FOR THE ${NAMES[c.carry ?? 'infantry']}`).setPosition(cx * s, (cy - 51) * s);
+    DIRS.forEach((d, i) => {
+      const bx = cx + d.x * 34, by = cy + d.y * 24, sel = w.sel === i, kind = BUY[i], cant = buy && credits < UNITS[kind].cost;
+      g.fillStyle(COLORS.black).fillRect((bx - 11) * s, (by - 10) * s, 22 * s, 20 * s);
+      g.fillStyle(sel ? COLORS.brass : COLORS.panel).fillRect((bx - 10) * s, (by - 9) * s, 20 * s, 18 * s);
+      if (sel) g.fillStyle(COLORS.black).fillRect((bx - 8) * s, (by - 7) * s, 16 * s, 14 * s).fillStyle(COLORS.panel).fillRect((bx - 7) * s, (by - 6) * s, 14 * s, 12 * s);
+      if (buy) {
+        ui.icons[i].setPosition(bx * s, by * s).setAlpha(cant ? 0.35 : 1).setFlipX(true).setVisible(true);
+        if (cant) {
+          g.fillStyle(COLORS.signal);
+          for (let k = -6; k <= 6; k++) g.fillRect((bx + k) * s, (by + k) * s, s, s);
+        }
+      } else glyph(g, ORDERS[i], bx * s, by * s, s * 2, sel ? COLORS.brass : COLORS.ink);
+      const text = buy ? `${NAMES[kind]} ${UNITS[kind].cost}` : ORDERS[i].toUpperCase();
+      const lx = bx + d.x * 14, ly = d.y < 0 ? by - 17 : d.y > 0 ? by + 11 : by - 4;
+      ui.labels[i].setText(text).setColor(sel ? TEXT.brass : cant ? TEXT.dim : TEXT.ink)
+        .setOrigin(d.x > 0 ? 0 : d.x < 0 ? 1 : 0.5, 0).setPosition(lx * s, ly * s).setVisible(true);
+    });
   }
 
   /** Credits and income, score, both HQs (bars capped round for yours, square for theirs) and your armour. */
@@ -82,6 +131,13 @@ export class HudScene extends Phaser.Scene {
       if (i < c.armour && c.down <= 0) g.fillStyle(0xeef0e6).fillRect(x + 1, 16, 9, 9);
       else g.lineStyle(1, COLORS.line).strokeRect(x + 1.5, 16.5, 8, 8);
     }
+    // Fuel: a bar marked in quarters; the label says when it's low or empty.
+    const fuel = c.down > 0 ? 1 : c.fuel, low = fuel <= FUEL.low, blink = Math.floor(this.clock * 3) % 2 === 0;
+    g.fillStyle(COLORS.black).fillRect(652, 16, 82, 10);
+    g.fillStyle(COLORS.line).fillRect(653, 17, 80, 8);
+    g.fillStyle(low && blink ? 0xffffff : 0xeef0e6).fillRect(653, 17, Math.round(80 * fuel), 8);
+    for (let q = 1; q < 4; q++) g.fillStyle(COLORS.black).fillRect(653 + q * 20, 17, 1, 8);
+    this.fuelLabel.setText(fuel <= 0 ? 'FUEL EMPTY' : low ? 'FUEL LOW' : 'FUEL').setColor(low ? TEXT.signal : TEXT.dim);
   }
 
   /** When an HQ falls: who won, and the score, until the battle returns to the title. */

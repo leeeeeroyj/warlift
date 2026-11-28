@@ -180,13 +180,19 @@ The concept-sheet mockup ran 90 s of pilot vs. Viper headless with no errors, an
 - **2026-11-26 A drum's blast hurts squads within 14 px** (2 damage, enough to kill one).
 - **2026-11-26 When an HQ falls, a banner shows the result and the score, then the title.** The debrief, CONTINUE and the rest of win and lose are milestone 4.
 - **2026-11-27 Fuel goes in milestone 3** (the user agreed): no milestone listed it.
+- **2026-11-27 TAKE's glyph is a pennant, not the mockup's diamond.** The enemy's overhead mark is a diamond, so the two differed only in brightness; the pennant also matches the flag over an outpost you hold.
+- **2026-11-27 A tap acts on release now that the wheel exists.** Pointing opens the wheel at once only if no direction was held as GRAB went down: in the mockup, a tap while flying opened the wheel and dropped on the order you were flying toward. Holding GRAB 0.18 s opens it either way.
+- **2026-11-27 While the wheel is open, the battle runs at a third, the gunship hovers and holds its fire**, as the mockup does. The music doesn't slow.
+- **2026-11-27 Cover:** woods and rocks stop rifle rounds and tank shells (from 0.85 of their radius in, so a unit at the edge can shoot out), and units don't fire without a line of fire. SAM missiles and the HQ guns aren't stopped. Every unit except the scout car stops to fight a unit in range (in milestone 2 only infantry did), and a unit showing a warning stands still until it fires.
+- **2026-11-27 The flow field (`nav.ts`):** 8 px cells, steps costing 2 across and 3 diagonally, built with a bucket queue when a unit's straight line is blocked. Goals within 16 px share a field, and the last 96 are kept. A four-minute soak spent 0.2 ms per update at the 99th percentile.
+- **2026-11-27 The enemy's waves now spend its credits** (it never gets free units): two rifle squads, then a scout car, a tank or a SAM site in turn when it can afford one. A SAM site sets up at the enemy's front outpost. `m2-test`'s wave check now counts the rifle squads only, and its GRAB taps wait two frames for the release.
 - **2026-11-26 The mute setting is kept in `synth.ts`, not read back from Phaser.** Phaser's `sound.mute` getter reads the mute node's gain, which stays stale until the audio clock runs.
 
 ## Open questions
 
 None at the moment.
 
-## Status (2026-11-26: milestone 1, the art pass and milestone 2 done)
+## Status (2026-11-27: milestones 1–3 and the art pass done)
 
 - **Milestone 1, skeleton + publishing:** Vite 8 + Phaser 4 + TypeScript project, self-hosted Black Ops One and Pixelify Sans (Latin subsets, with their OFL files), the title over The Valley, and the battle: The Valley's ground baked once (tracks, craters, scrub), HQs, outposts and cover as landmarks, your gunship flying 8 ways at 112 px/s with a shadow, stopped by the map's edges, under the look-ahead camera on whole pixels. The HUD has the top bar, the minimap (white cross, black square, hollow outposts, view box, blinking gunship) and a hint strip that fades.
   - `tools/m1-test.mjs`: 29/29 pass, including a check that both fonts draw their own Latin letters (it caught a wrong font subset: the first download was Pixelify's Cyrillic file). Screenshots of the title, the start, both far corners and mid-map looked at.
@@ -204,4 +210,14 @@ None at the moment.
   - *Does every system serve the player?* Yes. The waves are a stand-in until the Viper.
   - *Does it feel good?* The cannon, drops, captures and kills all have an effect and a sound. Needs the user's ears and hands.
   - *Is failure quick and fair?* Going down costs 3 s and the load, and the only thing that can hit you, the HQ gun, shows a light first.
-- **Next:** milestone 3, full roster and orders, on the user's go-ahead.
+- **Milestone 3, full roster and orders:** scout cars (fast, fire on the move), SAM sites (fire at the gunship within 62 px after 0.5 s of a ! and a dotted ring) and tanks (flash white for 0.35 s, double damage to HQs). The GRAB wheel: hold to slow time to a third and point with the keys, a stick or a right-button mouse drag at four units or four orders; a tap still does the usual thing. All four orders, with their glyphs over your units when the gunship is near. The flow field round woods, rocks and ponds, and cover that stops ground fire. Gunship fuel (75 s, refills over your pads, 45% speed when empty, a FUEL gauge with LOW and EMPTY). The enemy's waves spend its credits on the whole roster. New sounds: wheel open and tick, tank shell, SAM lock-on and launch, refuel and low fuel.
+  - `tools/m3-test.mjs`: 38/38 pass, including time at ×0.333 while the wheel is open, picks from keys, a controller (a stand-in pad behind `navigator.getGamepads`) and a mouse drag, a tap while flying keeping the usual order, each order reaching its place, rocks stopping fire that crosses open ground, SAM warnings of 0.54 s, a missile dodged by moving off, a tank's shell doing 6 to an HQ after a 0.38 s flash, and fuel to within 0.4% of 75 s. Contact sheet of every unit on both sides at both facings looked at in colour and in greyscale: the sides differ by ring vs. plate, glyph vs. diamond and brightness. `m1-test` 29/29, `art-test` 16/16 and `m2-test` 29/29 still pass.
+- **Philosophy checklist at milestone 3:**
+  - *Could a beginner start and enjoy it within a minute?* Yes: taps alone still buy rifles and take outposts, and the wheel waits until you hold the button.
+  - *Can a skilled player find depth?* Now yes: which unit where, which order, lifting a tank to a busy outpost, SAM sites to deny the air, cover to fight from.
+  - *Risk and reward, clear and close?* SAM sites guard the deep outposts that score the most, and fuel puts a clock on deep runs.
+  - *Simple controls, open to mastery?* Still fly, FIRE and GRAB; the wheel is GRAB held.
+  - *Does every system serve the player?* Fuel slows you rather than crashing you, and every enemy shot that can hit you is warned.
+  - *Does it feel good?* Slow motion on the wheel, ticks as you point, and a lock-on beep before a SAM fires. Needs the user's hands.
+  - *Is failure quick and fair?* As before; a SAM's missile can be dodged.
+- **Next:** milestone 4, structure (the Viper, four operations, the ceasefire, win and lose, pause, high score), on the user's go-ahead.

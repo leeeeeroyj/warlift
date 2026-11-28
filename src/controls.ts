@@ -11,6 +11,10 @@ export interface ControlState {
   grab: boolean;
   /** Edge: GRAB went down since the last read, however short the press. */
   grabPressed: boolean;
+  /** GRAB is held on the right mouse button: dragging the mouse points the wheel. */
+  grabMouse: boolean;
+  /** The mouse, in canvas px. */
+  cursor: { x: number; y: number };
   /** Where the mouse is aiming while it fires, in canvas px; null otherwise. */
   pointer: { x: number; y: number } | null;
   /** The controller's right stick, if pushed: aims and fires. */
@@ -84,7 +88,8 @@ export class Controls {
     const mouseFire = mouse && pointer.leftButtonDown();
     let fire = k.SPACE.isDown || k.Z.isDown || k.J.isDown || mouseFire;
     let stick: ControlState['stick'] = null;
-    let grab = k.X.isDown || k.K.isDown || k.SHIFT.isDown || (mouse && pointer.rightButtonDown());
+    const grabMouse = mouse && pointer.rightButtonDown();
+    let grab = k.X.isDown || k.K.isDown || k.SHIFT.isDown || grabMouse;
     let confirm = just('Enter', 'NumpadEnter', 'Space');
     let back = just('Escape');
     let grabPressed = just('KeyX', 'KeyK', 'ShiftLeft', 'ShiftRight') || this.rightClick;
@@ -131,6 +136,9 @@ export class Controls {
       move.y /= len;
     }
     const aim = mouseFire ? { x: pointer.x, y: pointer.y } : null;
-    return { move, fire, grab, grabPressed, pointer: aim, stick, confirm, back, mute, pause, device: this.device };
+    return {
+      move, fire, grab, grabPressed, grabMouse, cursor: { x: pointer.x, y: pointer.y }, pointer: aim, stick, confirm, back, mute, pause,
+      device: this.device,
+    };
   }
 }
