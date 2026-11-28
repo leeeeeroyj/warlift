@@ -8,6 +8,7 @@ import { VALLEY } from '../maps';
 import { Ground } from '../terrain';
 import { restoreMute } from '../synth';
 import { label } from '../text';
+import { loadHi } from '../hi';
 import { fitCamera, reducedMotion } from '../view';
 import { placeWorld, STRIPS, worldFor, type World } from '../world';
 
@@ -61,6 +62,8 @@ export class TitleScene extends Phaser.Scene {
     keep(label(this, cx + 2, 24, 'WARLIFT', 48, '#0b0d0b', { title: true, align: 'center' }).setAlpha(0.6));
     keep(label(this, cx, 22, 'WARLIFT', 48, TEXT.brass, { title: true, align: 'center' }));
     text(cx, 78, 'FLY IT IN.  DROP IT.  TAKE THE GROUND.', 8, TEXT.ink);
+    const hi = loadHi();
+    if (hi > 0) text(cx, 88, `HI ${`${hi}`.padStart(6, '0')}`, 7, TEXT.brass);
     this.start = text(cx, 100, '> START <', 14, TEXT.brass).setInteractive({ useHandCursor: true });
     this.start.on('pointerdown', () => this.begin());
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -71,8 +74,8 @@ export class TitleScene extends Phaser.Scene {
       keep(label(this, x - 3, 147, keys, 7, TEXT.ink, { align: 'right' }));
       keep(label(this, x + 3, 147, actions, 7, TEXT.dim));
     };
-    column(120, 'KEYBOARD + MOUSE', 'ARROWS / WASD\nZ / SPACE / CLICK\nX / SHIFT / R-CLICK\nHOLD GRAB + ARROWS / DRAG\nM\nESC', 'FLY\nFIRE\nGRAB\nCHOOSE\nSOUND\nTITLE');
-    column(300, 'CONTROLLER', 'L-STICK / D-PAD\nA / RT / R-STICK\nB / X / RB\nHOLD GRAB + STICK\nY\nBACK', 'FLY\nFIRE\nGRAB\nCHOOSE\nSOUND\nTITLE');
+    column(120, 'KEYBOARD + MOUSE', 'ARROWS / WASD\nZ / SPACE / CLICK\nX / SHIFT / R-CLICK\nHOLD GRAB + ARROWS / DRAG\nM\nP / ESC', 'FLY\nFIRE\nGRAB\nCHOOSE\nSOUND\nPAUSE');
+    column(300, 'CONTROLLER', 'L-STICK / D-PAD\nA / RT / R-STICK\nB / X / RB\nHOLD GRAB + STICK\nY\nSTART / BACK', 'FLY\nFIRE\nGRAB\nCHOOSE\nSOUND\nPAUSE');
     this.padStatus = text(cx, 212, '', 7, TEXT.dim);
 
     const uiCam = this.cameras.add(0, 0, WIDTH * RENDER_SCALE, HEIGHT * RENDER_SCALE).setZoom(RENDER_SCALE).centerOn(WIDTH / 2, HEIGHT / 2);

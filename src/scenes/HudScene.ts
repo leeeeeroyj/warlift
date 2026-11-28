@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { ARMOUR, BUY, COLORS, FUEL, HEIGHT, HQ, HUD_SCALE, ORDERS, TEXT, TOP, UNITS, VIEW_H, WIDTH, type Kind } from '../config';
+import { ARMOUR, BUY, CEASEFIRE, COLORS, FUEL, HEIGHT, HQ, HUD_SCALE, ORDERS, TEXT, TOP, UNITS, VIEW_H, WIDTH, type Kind } from '../config';
+import { loadHi } from '../hi';
 import { label } from '../text';
-import { fitCamera } from '../view';
+import { fitCamera, reducedMotion } from '../view';
 import { ENEMY, YOU } from '../war';
 import { glyph, type BattleScene } from './BattleScene';
 
@@ -17,11 +18,19 @@ export class HudScene extends Phaser.Scene {
   private credits!: Phaser.GameObjects.Text;
   private income!: Phaser.GameObjects.Text;
   private score!: Phaser.GameObjects.Text;
-  private banner!: Phaser.GameObjects.Container;
+  private hi!: Phaser.GameObjects.Text;
+  private ceasefire!: Phaser.GameObjects.Text;
+  private ceasefireLabel!: Phaser.GameObjects.Text;
+  private panel!: {
+    box: Phaser.GameObjects.Graphics; title: Phaser.GameObjects.Text; lines: Phaser.GameObjects.Text[]; values: Phaser.GameObjects.Text[];
+    note: Phaser.GameObjects.Text; options: Phaser.GameObjects.Text[]; zones: Phaser.GameObjects.Zone[]; hint: Phaser.GameObjects.Text;
+  };
   private hint!: Phaser.GameObjects.Text;
   private fuelLabel!: Phaser.GameObjects.Text;
   private wheel!: { box: Phaser.GameObjects.Graphics; title: Phaser.GameObjects.Text; icons: Phaser.GameObjects.Image[]; labels: Phaser.GameObjects.Text[] };
   private clock = 0;
+  /** The high score when the operation began. */
+  private best = 0;
 
   constructor() {
     super('hud');
@@ -31,6 +40,7 @@ export class HudScene extends Phaser.Scene {
     fitCamera(this, HUD_SCALE);
     this.battle = this.scene.get('battle') as BattleScene;
     this.clock = 0;
+    this.best = loadHi();
     const s = HUD_SCALE, W = WIDTH * s, H = HEIGHT * s;
     if (!this.textures.exists('vignette')) this.textures.addCanvas('vignette', vignette(W, H - TOP * s));
     this.add.image(0, TOP * s, 'vignette').setOrigin(0, 0);
@@ -38,17 +48,20 @@ export class HudScene extends Phaser.Scene {
     bar.fillStyle(COLORS.night).fillRect(0, 0, W, TOP * s);
     bar.fillStyle(COLORS.line).fillRect(0, TOP * s - 1, W, 1);
     bar.fillStyle(0x000000, 0.35).fillRect(0, TOP * s, W, 2);
-    label(this, 8, 1, 'OPERATION 1', 10, TEXT.dim, { zoom: s });
+    label(this, 8, 1, `OPERATION ${this.battle.operation + 1} OF 4`, 10, TEXT.dim, { zoom: s });
     label(this, 8, 12, this.battle.map.name, 16, TEXT.brass, { zoom: s, bold: true });
     label(this, 150, 1, 'CREDITS', 10, TEXT.dim, { zoom: s });
     this.credits = label(this, 150, 12, '', 16, TEXT.brass, { zoom: s, bold: true });
     this.income = label(this, 196, 15, '', 12, TEXT.dim, { zoom: s });
     label(this, 250, 1, 'SCORE', 10, TEXT.dim, { zoom: s });
+    this.hi = label(this, 284, 1, '', 10, TEXT.dim, { zoom: s });
     this.score = label(this, 250, 12, '', 16, TEXT.ink, { zoom: s, bold: true });
     label(this, 350, 1, 'YOUR HQ', 10, TEXT.dim, { zoom: s });
     label(this, 460, 1, 'ENEMY HQ', 10, TEXT.dim, { zoom: s });
     label(this, 570, 1, 'ARMOUR', 10, TEXT.dim, { zoom: s });
     this.fuelLabel = label(this, 652, 1, 'FUEL', 10, TEXT.dim, { zoom: s });
+    this.ceasefireLabel = label(this, 748, 1, 'CEASEFIRE', 10, TEXT.dim, { zoom: s });
+    this.ceasefire = label(this, 748, 12, '', 16, TEXT.ink, { zoom: s, bold: true });
     this.gauges = this.add.graphics();
     this.minimap = this.add.graphics();
     const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -56,7 +69,17 @@ export class HudScene extends Phaser.Scene {
       : 'TAP GRAB ON YOUR PAD FOR RIFLES, AND AGAIN TO DROP THEM.  HOLD GRAB AND POINT TO CHOOSE A UNIT OR AN ORDER.\nGRAB: X / SHIFT / RIGHT CLICK / B     FIRE: Z / SPACE / CLICK / A     FLY: ARROWS / WASD / STICK';
     this.hint = label(this, W / 2, H - 34, hint, 12, TEXT.ink, { zoom: s, align: 'center' });
     this.hint.setBackgroundColor('#161d1acc').setPadding(8, 2, 8, 2);
-    this.banner = this.add.container(W / 2, H / 2).setVisible(false);
+    const text = (size: number, color: string, align: 'left' | 'center' | 'right' = 'center') => label(this, 0, 0, '', size, color, { zoom: s, align });
+    this.panel = {
+      box: this.add.graphics(),
+      title: text(26, TEXT.brass).setFontFamily('"Black Ops One", Impact, sans-serif'),
+      lines: Array.from({ length: 6 }, () => text(12, TEXT.ink, 'left')),
+      values: Array.from({ length: 6 }, () => text(12, TEXT.ink, 'right')),
+      note: text(10, TEXT.brass),
+      options: Array.from({ length: 3 }, () => text(14, TEXT.ink)),
+      zones: Array.from({ length: 3 }, (_, i) => this.add.zone(0, 0, 10, 10).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.battle.choose(i))),
+      hint: text(10, TEXT.dim),
+    };
     this.wheel = {
       box: this.add.graphics(),
       title: label(this, 0, 0, '', 12, TEXT.ink, { zoom: s, align: 'center' }).setStroke('#0b0d0b', 4),
@@ -68,11 +91,11 @@ export class HudScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     this.clock += delta / 1000;
     // The hint fades after a few seconds of play.
-    this.hint.setAlpha(Phaser.Math.Clamp(9 - this.clock, 0, 1));
+    this.hint.setAlpha(Phaser.Math.Clamp(9 - this.clock, 0, 1)).setVisible(!this.battle.panel());
     this.drawBar();
     this.drawMinimap();
     this.drawWheel();
-    this.drawBanner();
+    this.drawPanel();
   }
 
   /**
@@ -116,6 +139,12 @@ export class HudScene extends Phaser.Scene {
     this.credits.setText(`${war.credits[YOU]}`);
     this.income.setText(`+${war.incomeOf(YOU)}/s`).setX(150 + this.credits.width + 6);
     this.score.setText(`${war.score}`.padStart(6, '0'));
+    this.hi.setText(`HI ${`${Math.max(this.best, war.score)}`.padStart(6, '0')}`);
+    const left = Math.ceil(this.battle.ceasefireLeft()), warn = left <= CEASEFIRE.warn && !this.battle.over;
+    const flash = warn && !reducedMotion() && Math.floor(this.clock * 2) % 2 === 1;
+    this.ceasefireLabel.setText(this.battle.overtime ? 'OVERTIME' : 'CEASEFIRE').setColor(warn ? TEXT.signal : TEXT.dim);
+    this.ceasefire.setText(this.battle.overtime ? 'NEXT GAIN' : `${Math.floor(left / 60)}:${`${left % 60}`.padStart(2, '0')}`)
+      .setColor(warn ? TEXT.signal : TEXT.ink).setAlpha(flash ? 0.45 : 1);
     const bar = (x: number, hp: number, round: boolean) => {
       g.fillStyle(COLORS.black).fillRect(x + 12, 16, 74, 10);
       g.fillStyle(COLORS.line).fillRect(x + 13, 17, 72, 8);
@@ -140,18 +169,52 @@ export class HudScene extends Phaser.Scene {
     this.fuelLabel.setText(fuel <= 0 ? 'FUEL EMPTY' : low ? 'FUEL LOW' : 'FUEL').setColor(low ? TEXT.signal : TEXT.dim);
   }
 
-  /** When an HQ falls: who won, and the score, until the battle returns to the title. */
-  private drawBanner() {
-    const over = this.battle.over;
-    if (!over || this.banner.visible) return;
-    const s = HUD_SCALE;
-    const panel = this.add.graphics().fillStyle(COLORS.night, 0.9).fillRect(-180, -48, 360, 96).lineStyle(2, COLORS.line).strokeRect(-180, -48, 360, 96);
-    this.banner.add([
-      panel,
-      label(this, 0, -36, over.won ? 'ENEMY HQ DESTROYED' : 'YOUR HQ HAS FALLEN', 26, over.won ? TEXT.brass : TEXT.signal, { zoom: s, title: true, align: 'center' }),
-      label(this, 0, 6, `SCORE ${this.battle.war.score}`, 16, TEXT.ink, { zoom: s, align: 'center' }),
-      label(this, 0, 28, 'BACK TO THE TITLE IN A MOMENT', 10, TEXT.dim, { zoom: s, align: 'center' }),
-    ]).setVisible(true);
+  /**
+   * The pause panel, or the end of an operation: a veil, the title, any lines of score, a note, and the choices. The
+   * chosen one is a filled brass box with dark letters; the others are outlined, so the choice reads by shape.
+   */
+  private drawPanel() {
+    const p = this.battle.panel(), ui = this.panel, g = ui.box.clear();
+    const all = [ui.title, ...ui.lines, ...ui.values, ui.note, ...ui.options, ui.hint];
+    for (const o of all) o.setVisible(false);
+    for (const z of ui.zones) z.disableInteractive();
+    if (!p) return;
+    const W = WIDTH * HUD_SCALE, H = HEIGHT * HUD_SCALE, cx = W / 2;
+    const rows = p.lines.length, optH = 48, gap = 8;
+    const h = 64 + rows * 22 + (p.note ? 26 : 0) + p.options.length * (optH + gap) + 28, w = 520, top = Math.round((H - h) / 2) + 8;
+    g.fillStyle(0x0a0e0c, 0.62).fillRect(0, TOP * HUD_SCALE, W, H);
+    g.fillStyle(COLORS.black).fillRect(cx - w / 2 - 2, top - 2, w + 4, h + 4);
+    g.fillStyle(COLORS.night, 0.96).fillRect(cx - w / 2, top, w, h);
+    g.fillStyle(COLORS.line).fillRect(cx - w / 2, top, w, 2).fillRect(cx - w / 2, top + h - 2, w, 2);
+    ui.title.setText(p.title).setColor(p.good ? TEXT.brass : TEXT.signal).setPosition(cx, top + 14).setVisible(true);
+    let y = top + 60;
+    p.lines.forEach(([k, v], i) => {
+      // The first line says how it ended; the last is the score.
+      const head = i === 0, last = k === 'SCORE';
+      ui.lines[i].setText(k).setColor(head ? TEXT.ink : last ? TEXT.brass : TEXT.dim).setOrigin(head && !v ? 0.5 : 0, 0)
+        .setPosition(head && !v ? cx : cx - w / 2 + 28, y).setVisible(true);
+      ui.values[i].setText(v).setColor(last ? TEXT.brass : TEXT.ink).setPosition(cx + w / 2 - 28, y).setVisible(!!v);
+      if (last) g.fillStyle(COLORS.line).fillRect(cx - w / 2 + 28, y - 5, w - 56, 1);
+      y += 22;
+    });
+    if (p.note) {
+      ui.note.setText(p.note).setColor(p.note.startsWith('NEW') ? TEXT.brass : TEXT.dim).setPosition(cx, y + 2).setVisible(true);
+      y += 26;
+    }
+    y += 6;
+    p.options.forEach((name, i) => {
+      const sel = i === p.sel, bw = 300, bx = cx - bw / 2;
+      if (sel) g.fillStyle(COLORS.black).fillRect(bx - 2, y - 2, bw + 4, optH + 4).fillStyle(COLORS.brass).fillRect(bx, y, bw, optH);
+      else g.lineStyle(2, COLORS.dim).strokeRect(bx + 1, y + 1, bw - 2, optH - 2);
+      ui.options[i].setText(sel ? `> ${name} <` : name).setColor(sel ? '#0b0d0b' : TEXT.ink).setPosition(cx, y + 15).setVisible(true);
+      ui.zones[i].setPosition(cx, y + optH / 2).setSize(bw, optH).setInteractive({ useHandCursor: true });
+      y += optH + gap;
+    });
+    const device = this.battle.inputDevice();
+    const hint = device === 'pad' ? 'D-PAD TO CHOOSE  ·  A TO SELECT' + (this.battle.paused ? '  ·  START RESUMES  ·  BACK FOR THE TITLE' : '')
+      : device === 'touch' ? 'TAP A CHOICE'
+      : 'ARROWS TO CHOOSE  ·  ENTER OR CLICK TO SELECT' + (this.battle.paused ? '  ·  P RESUMES  ·  ESC FOR THE TITLE' : '');
+    ui.hint.setText(hint).setPosition(cx, y + 2).setVisible(true);
   }
 
   /** The whole map in the top-right corner: yours white, theirs black, neutral hollow, by shape and brightness. */
@@ -175,6 +238,15 @@ export class HudScene extends Phaser.Scene {
     const [ours, theirs] = map.hq;
     g.fillStyle(0xffffff).fillRect(px(ours.x) - 1, py(ours.y) - 4, 3, 9).fillRect(px(ours.x) - 4, py(ours.y) - 1, 9, 3);
     g.fillStyle(COLORS.black).fillRect(px(theirs.x) - 4, py(theirs.y) - 4, 9, 9);
+    // The Viper: a black diamond with a pale edge, the enemy's mark.
+    const viper = this.battle.viper;
+    if (!this.battle.viperBenched && viper.down <= 0) {
+      const vx = px(viper.x), vy = py(viper.y);
+      g.fillStyle(0xd8dccd);
+      for (let i = 0; i < 5; i++) g.fillRect(vx - i, vy - 4 + i, i * 2 + 1, 1).fillRect(vx - i, vy + 4 - i, i * 2 + 1, 1);
+      g.fillStyle(COLORS.black);
+      for (let i = 0; i < 4; i++) g.fillRect(vx - i, vy - 3 + i, i * 2 + 1, 1).fillRect(vx - i, vy + 3 - i, i * 2 + 1, 1);
+    }
     const v = this.battle.view();
     g.lineStyle(1, 0xffffff, 0.8).strokeRect(px(v.x) + 0.5, py(v.y) + 0.5, Math.round(v.w * k), Math.round(v.h * k));
     if (Math.floor(this.clock * 4) % 2 === 0) {

@@ -72,4 +72,88 @@ export const VALLEY: MapDef = {
   wrecks: both([{ x: 690, y: 200 }]),
 };
 
-export const MAPS = [VALLEY];
+/** Sand and mesas: rock fields everywhere, one oasis, and a straight run through the middle. */
+export const DUST_BOWL: MapDef = {
+  name: 'DUST BOWL',
+  terrain: 'desert',
+  seed: 11,
+  width: W,
+  height: H,
+  hq: [{ x: 104, y: 320 }, { x: W - 104, y: 320 }],
+  outposts: [
+    { x: 300, y: 130 }, { x: 300, y: 510 }, { x: 560, y: 250 },
+    { x: 800, y: 320 },
+    { x: 1300, y: 510 }, { x: 1300, y: 130 }, { x: 1040, y: 390 },
+  ],
+  tracks: [[-1, 0], [-1, 1], [0, 2], [1, 2], [2, 3], [7, 4], [7, 5], [4, 6], [5, 6], [6, 3]],
+  cover: both<Cover>([
+    { kind: 'rocks', x: 450, y: 170, r: 24 },
+    { kind: 'rocks', x: 440, y: 420, r: 20 },
+    { kind: 'rocks', x: 650, y: 120, r: 18 },
+    { kind: 'rocks', x: 680, y: 470, r: 26 },
+    { kind: 'rocks', x: 240, y: 240, r: 14 },
+    { kind: 'rocks', x: 560, y: 580, r: 20 },
+    { kind: 'rocks', x: 160, y: 560, r: 16 },
+    { kind: 'woods', x: 610, y: 370, r: 16 },
+  ]),
+  ponds: both([{ x: 540, y: 330, r: 10 }, { x: 150, y: 440, r: 8 }]),
+  wrecks: both([{ x: 720, y: 260 }, { x: 420, y: 300 }]),
+};
+
+/** Snow and pine woods round a frozen lake, with three outposts down the middle. */
+export const FROSTLINE: MapDef = {
+  name: 'FROSTLINE',
+  terrain: 'snow',
+  seed: 23,
+  width: W,
+  height: H,
+  hq: [{ x: 104, y: 320 }, { x: W - 104, y: 320 }],
+  outposts: [
+    { x: 360, y: 230 }, { x: 420, y: 520 },
+    { x: 800, y: 90 }, { x: 800, y: 320 }, { x: 800, y: 550 },
+    { x: 1240, y: 410 }, { x: 1180, y: 120 },
+  ],
+  tracks: [[-1, 0], [-1, 1], [0, 2], [0, 3], [1, 4], [1, 3], [7, 5], [7, 6], [5, 4], [5, 3], [6, 2], [6, 3]],
+  cover: both<Cover>([
+    { kind: 'woods', x: 560, y: 200, r: 36 },
+    { kind: 'woods', x: 260, y: 120, r: 28 },
+    { kind: 'woods', x: 600, y: 470, r: 30 },
+    { kind: 'woods', x: 180, y: 560, r: 26 },
+    { kind: 'woods', x: 680, y: 604, r: 20 },
+    { kind: 'rocks', x: 480, y: 360, r: 14 },
+    { kind: 'rocks', x: 300, y: 400, r: 12 },
+  ]),
+  ponds: both([{ x: 680, y: 330, r: 18 }, { x: 240, y: 460, r: 9 }]),
+  wrecks: both([{ x: 700, y: 140 }, { x: 420, y: 380 }]),
+};
+
+/** Scorched ground and dead woods, with a gate of rock in the middle between three outposts. */
+export const IRON_GATE: MapDef = {
+  name: 'IRON GATE',
+  terrain: 'scorched',
+  seed: 37,
+  width: W,
+  height: H,
+  hq: [{ x: 104, y: 320 }, { x: W - 104, y: 320 }],
+  outposts: [
+    { x: 300, y: 200 }, { x: 470, y: 480 },
+    { x: 800, y: 170 }, { x: 800, y: 320 }, { x: 800, y: 470 },
+    { x: 1300, y: 440 }, { x: 1130, y: 160 },
+  ],
+  tracks: [[-1, 0], [-1, 1], [0, 2], [0, 3], [1, 3], [1, 4], [7, 5], [7, 6], [5, 4], [5, 3], [6, 3], [6, 2]],
+  cover: both<Cover>([
+    { kind: 'rocks', x: 800, y: 245, r: 14 },
+    { kind: 'rocks', x: 620, y: 140, r: 22 },
+    { kind: 'rocks', x: 640, y: 520, r: 20 },
+    { kind: 'rocks', x: 200, y: 90, r: 18 },
+    { kind: 'rocks', x: 520, y: 330, r: 16 },
+    { kind: 'rocks', x: 240, y: 560, r: 20 },
+    { kind: 'woods', x: 420, y: 300, r: 24 },
+    { kind: 'woods', x: 560, y: 600, r: 18 },
+  ]),
+  ponds: both([{ x: 680, y: 380, r: 9 }]),
+  wrecks: both([{ x: 600, y: 250 }, { x: 700, y: 600 }, { x: 380, y: 410 }]),
+};
+
+/** The four operations, in order. */
+export const MAPS = [VALLEY, DUST_BOWL, FROSTLINE, IRON_GATE];

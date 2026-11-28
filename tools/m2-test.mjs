@@ -1,6 +1,6 @@
 // Milestone 2, first playable: buying, carrying, dropping and lifting; outposts taken and held; the cannon on units
-// and the enemy HQ; crates, income and score; the HQ guns and the gunship going down; the enemy's waves; and a
-// beginner, on taps alone, taking an outpost inside a minute.
+// and the enemy HQ; crates, income and score; the HQ guns and the gunship going down; and a beginner, on taps alone,
+// taking an outpost inside a minute. The Viper is benched here: m4-test covers it.
 // Usage: node tools/m2-test.mjs <project-dir> <out-dir>
 import { session, sleep } from './cdp.mjs';
 
@@ -28,8 +28,8 @@ await until(() => evaluate(`__warlift.scene.isActive('battle') && !!${B}.war`));
 await sleep(600);
 // Record every sound the game asks for, whether or not headless Chrome lets audio run.
 await evaluate(`(() => { const s = ${B}.sfx, play = s.play.bind(s); window.__sounds = new Set(); s.play = (n) => { __sounds.add(n); play(n); }; })()`);
-// Hold the enemy's waves back until the test asks for one.
-await evaluate(`${W}.nextWave = 1e9`);
+// The Viper stays out of it: these checks need a quiet field.
+await evaluate(`${B}.viperBenched = true`);
 
 // --- Beginner, taps only, against the clock (the first thing a new player does) ---
 const start = await clock();
@@ -165,17 +165,14 @@ await evaluate(`${W}.credits[0] = 4`);
 await grab();
 check('with too few credits it buys nothing', (await craft()).carry === null && (await evaluate(`${W}.credits[0]`)) >= 4);
 
-// --- The enemy's wave walks out to take outposts ---
-await evaluate(`${W}.clear(); ${W}.nextWave = ${W}.clock`);
-await wait(0.2);
-const wave = await evaluate(`${W}.units.filter((u) => u.side === 1 && u.kind === 'infantry').map((u) => u.order)`);
-check('an enemy wave\'s rifle squads walk out on TAKE', wave.length === 2 && wave.every((o) => o === 'take'), JSON.stringify(wave));
+// --- Enemy rifle squads walk out to take outposts ---
+await evaluate(`${W}.clear(); ${W}.spawn(1, 'infantry', 1490, 312, 'take'); ${W}.spawn(1, 'infantry', 1490, 324, 'take')`);
 const x0 = await evaluate(`${W}.units.filter((u) => u.side === 1)[0].x`);
 await wait(2);
-check('  toward the outposts', (await evaluate(`${W}.units.filter((u) => u.side === 1)[0].x`)) < x0 - 20);
+check('enemy rifle squads on TAKE walk toward the outposts', (await evaluate(`${W}.units.filter((u) => u.side === 1)[0].x`)) < x0 - 20);
 await evaluate(`Object.assign(${B}.craft, { x: 1290, y: 260 })`);
 await wait(1.5);
-await shot('6-enemy-wave');
+await shot('6-enemy-squads');
 
 // --- Sound: every effect milestone 2 promises is wired up ---
 const sounds = await evaluate(`[...__sounds]`);

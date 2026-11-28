@@ -4,7 +4,7 @@
 
 **Fly it in. Drop it. Take the ground.**
 
-A top-down action-strategy game: fly a heavy-lift gunship over a contested valley. It runs in the browser with a keyboard, mouse or controller.
+A top-down action-strategy game: fly a heavy-lift gunship through four operations against an enemy commander who plays by your rules. It runs in the browser with a keyboard, mouse or controller.
 
 ### [▶ Play it now](https://leeeeeroyj.github.io/warlift/)
 
@@ -25,9 +25,11 @@ Warlift is an original arcade game inspired by the mechanics of Technosoft's 198
 - **Fly it in, drop it, take the ground.** Buy a unit on your pad, carry it on the winch, and drop it where the fight is. Rifle squads take outposts; every outpost you hold adds to your income, and the deeper into enemy ground, the more it scores. Lift a unit back up to put it somewhere better.
 - **Four units, four orders, one button.** Tap GRAB for the usual thing. Hold it and time slows to a third while a wheel opens round the gunship: point at a rifle squad, a scout car, a tank or a SAM site to buy, or at PUSH, PATROL, HOLD or TAKE to drop with that order.
 - **Warned first.** Tanks flash white before they fire, and a SAM site shows a ! and a dotted ring of its reach before it launches at your gunship, so moving off makes it miss. Each HQ has a roof gun that shows a white light just before it fires.
-- **The enemy comes to you.** The enemy spends its credits on rifle squads, scout cars, tanks and SAM sites and sends them out from its HQ. Your cannon and your own units stop them, and everything destroyed drops a supply crate worth credits to whoever flies over it first.
+- **A rival in the air.** The enemy commander flies the Viper, a gunship like yours: it buys units on its pads with its own credits, carries them out, drops them with orders, races you for supply crates and duels you when you're close. Shoot it down for 500, or 1,000 while it's carrying.
+- **Four operations, one run.** The Valley, Dust Bowl, Frostline and Iron Gate, each with its own ground and layout, and a sharper enemy commander each time: a faster Viper, better plans and a little more income, never more armour. Win one and the next begins with your score carried over.
+- **Every battle ends.** Destroy the enemy HQ to win, or hold more outposts at the ceasefire six minutes in.
 - **Cover matters.** Units walk round woods, rock fields and ponds, and woods and rocks stop rifle and tank fire.
-- **One gunship over a whole valley.** The Valley is four screens wide and three tall: your HQ camp at the left end, the enemy's at the right, seven sandbagged outposts between them joined by dirt tracks, dense woods, rock fields, ponds and a no-man's-land of craters, tank traps and burning wrecks.
+- **Big battlefields.** Each map is four screens wide and three tall: your HQ camp at the left end, the enemy's at the right, seven sandbagged outposts between them joined by dirt tracks, woods, rock fields, ponds and a no-man's-land of craters, tank traps and burning wrecks. Grassland, desert, snow and scorched earth each grow their own scenery.
 - **A cannon with some kick.** Tracer rounds arc down from the gunship and stop on whatever they hit: dust off the ground, splashes on water, splinters off trees, sparks off steel. Fuel drums go up in a fireball and set off the drums beside them, leaving a scorch mark and a fire.
 - **A valley that's alive.** Rotor wash throws up dust (spray over water), cloud shadows drift across on the wind, ponds glint and wrecks smoke. Everything is drawn as whole pixels, so the effects sit with the pixel art.
 - **A camera that looks ahead.** The view leads the gunship the way it's flying, so you see what you're heading into.
@@ -39,15 +41,29 @@ Warlift is an original arcade game inspired by the mechanics of Technosoft's 198
 
 Press START on the title and you start over your helipad. Tap GRAB on your HQ's pad (or an outpost you hold) to buy a rifle squad for 10 credits, fly it out (a load slows you down), and tap GRAB again to drop it: it walks to the nearest outpost that isn't yours and takes it in 3 seconds, or 1.5 with two squads, as long as no enemy is within reach. An enemy outpost drains to neutral first. Tap GRAB over one of your units to lift it.
 
-Hold GRAB instead of tapping it and the battle slows to a third while a wheel opens. On a pad it offers four units: up a rifle squad (10 credits), right a scout car (20), down a tank (40), left a SAM site (25). With a load it offers four orders: up PUSH (march on the nearest enemy outpost, then their HQ), right PATROL (circle your nearest outpost and chase off anything that comes close), down HOLD (stay here), left TAKE (take the nearest outpost that isn't yours). Point with the arrows, the stick, or by dragging the mouse with the right button held, then let go; let go without pointing and nothing happens. A tap buys whatever you bought last, and drops a unit on its usual order: TAKE for rifle squads, PATROL for scout cars, PUSH for tanks and HOLD for SAM sites.
+Hold GRAB instead of tapping it and the battle slows to a third while a wheel opens. On a pad it offers four units: up a rifle squad (10 credits), right a scout car (20), down a tank (40), left a SAM site (25). With a load it offers four orders: up PUSH (march on the nearest enemy outpost, or their HQ if that's nearer), right PATROL (circle your nearest outpost and chase off anything that comes close), down HOLD (stay here), left TAKE (take the nearest outpost that isn't yours). Point with the arrows, the stick, or by dragging the mouse with the right button held, then let go; let go without pointing and nothing happens. A tap buys whatever you bought last, and drops a unit on its usual order: TAKE for rifle squads, PATROL for scout cars, PUSH for tanks and HOLD for SAM sites.
 
 Rifle squads are the only units that take outposts. Scout cars are fast and fire on the move. Tanks are slow and tough, and their shells do double damage to an HQ. SAM sites are the only units that fire at the air.
 
 Hold fire to shoot: the cannon fires the way you last flew, finding any enemy within 30° of that, or toward the mouse pointer, or wherever the right stick points. Fuel drums explode. Fly over a crate to take its credits.
 
-Your gunship has five armour. SAM sites and the HQ guns can hit it; over your own pads it mends a hit every 1.5 seconds. It also has 75 seconds of fuel, which refills over your pads; run dry and it limps along at under half speed until you get back to one. If it goes down you lose what you were carrying and are back over the helipad three seconds later. Destroy the enemy HQ to win; lose yours and the battle's over. The top bar shows your credits and income, your score, both HQs, your armour and your fuel; the map in the corner shows the whole valley. Esc (or Back on a controller) returns to the title.
+Your gunship has five armour. SAM sites, the HQ guns and the Viper's cannon can hit it; over your own pads it mends a hit every 1.5 seconds. It also has 75 seconds of fuel, which refills over your pads; run dry and it limps along at under half speed until you get back to one. If it goes down you lose what you were carrying and are back over the helipad three seconds later.
 
-If your system asks for reduced motion, the view never shakes, the gunship and crates don't bob, units don't bounce as they walk, a tank about to fire turns steady white instead of flashing, SAM sites don't hop, the clouds hold still, the water doesn't twinkle and the title's view stays put.
+The enemy commander's Viper plays by the same rules: it buys only with the enemy's credits, only on its pads, refuels and repairs over them, and takes any crate it flies over. It has eight armour and is back over its helipad five seconds after going down. It shows the enemy's black diamond over its rotor, and a diamond on the map in the corner.
+
+Destroy the enemy HQ to win the operation; lose yours and you lose it. If neither falls, the ceasefire ends it six minutes in (a call sounds 30 seconds before): the side holding more outposts wins, then the side with the stronger HQ, and if those are level too, the next outpost taken or HQ hit decides it. Win and the debrief adds your bonuses, then NEXT OPERATION takes you on to the next map. Lose and you can CONTINUE (play that operation again from the score you started it with, but the run can no longer set a high score), RETRY from operation 1, or go back to the title. Win all four and the campaign is complete.
+
+| Scores | Points |
+| --- | --- |
+| Rifle squad, scout car, SAM site, tank | 50, 100, 150, 250 |
+| The Viper | 500, or 1,000 if it's carrying |
+| An outpost taken | 300, ×2 past the middle, ×3 near their HQ |
+| A hit on the enemy HQ | 10 a point of damage |
+| An operation won | 5,000, plus 1,000 an outpost held and 5 a second left on the clock |
+
+Your best score is kept in the browser and shown as HI on the title and in the top bar. The top bar also shows the operation, your credits and income, both HQs, your armour, your fuel and the ceasefire clock; the map in the corner shows the whole battlefield. P, Esc or Start pauses (so does switching to another tab); from the pause panel, P, Start or Enter resumes and Esc or Back goes to the title.
+
+If your system asks for reduced motion, the view never shakes, the gunship and crates don't bob, units don't bounce as they walk, a tank about to fire turns steady white instead of flashing, SAM sites don't hop, the ceasefire clock doesn't blink, the clouds hold still, the water doesn't twinkle and the title's view stays put.
 
 ## Controls
 
@@ -59,7 +75,8 @@ If your system asks for reduced motion, the view never shakes, the gunship and c
 | Choose a unit or an order | Hold GRAB and point with the arrows, or drag with the right button held | Hold GRAB and push the left stick |
 | Sound on or off | M | Y |
 | Start | Enter or Space, or click **START** | A or Start |
-| Back to the title | Esc | Back |
+| Pause | P or Esc | Start or Back |
+| Choose on a panel | Arrows, then Enter, or click | D-pad, then A |
 
 Controllers show up once you press a button.
 
@@ -81,7 +98,10 @@ Every push to `main` builds the game and deploys it to GitHub Pages.
 src/
   main.ts            game setup and fonts
   config.ts          tunables: sizes, flight, camera, cannon, effects, units, rules, colours, sprite facings
-  war.ts             the ground war: units, orders, outposts, HQs, shots, crates, credits, score, waves
+  war.ts             the ground war: units, orders, outposts, HQs, shots, crates, credits, score
+  craft.ts           a gunship's state, the same for yours and the Viper
+  planner.ts         the enemy commander: what to buy, where to drop it, how to fly the Viper
+  hi.ts              the high score, kept in the browser
   nav.ts             the flow field that walks units round woods, rocks and ponds
   maps.ts            each operation's map: HQs, outposts, tracks, woods, rocks, ponds and wrecks
   terrain.ts         bakes a map's ground once as pixel art
@@ -101,6 +121,7 @@ design/              concept sheet and build plan
 tools/sprites.py     sprite search and export script
 tools/cdp.mjs        shared headless Chrome harness for the tests
 tools/*-test.mjs     headless Chrome checks
+tools/balance-probe.mjs  the planner against the Viper in every operation, for balance
 ```
 
 ## Credits

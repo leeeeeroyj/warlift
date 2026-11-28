@@ -34,7 +34,7 @@ const spawn = (side, kind, x, y, order) => evaluate(`(() => { const u = ${W}.spa
 const unit = (id) => evaluate(`(() => { const u = ${W}.units.find((u) => u.id === ${id}); return u && { x: u.x, y: u.y, hp: u.hp, order: u.order, warn: u.warn, moving: u.moving, kind: u.kind }; })()`);
 const mine = () => evaluate(`${W}.units.filter((u) => u.side === 0).map((u) => ({ id: u.id, kind: u.kind, order: u.order, x: u.x, y: u.y }))`);
 const fresh = async () => {
-  await evaluate(`${W}.clear(); ${W}.nextWave = 1e9; Object.assign(${B}.craft, { carry: null, armour: 5, safe: 0, flash: 0, fuel: 1 })`);
+  await evaluate(`${W}.clear(); ${B}.viperBenched = true; Object.assign(${B}.craft, { carry: null, armour: 5, safe: 0, flash: 0, fuel: 1 })`);
   await evaluate(`__ev.length = 0`);
 };
 const mouse = (type, x, y, button = 'right') =>

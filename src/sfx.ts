@@ -4,7 +4,8 @@ import { hz, type Synth } from './synth';
 
 export type SfxName =
   | 'cannon' | 'rifle' | 'gun' | 'winch' | 'buy' | 'drop' | 'capture' | 'lose' | 'kill' | 'hit' | 'boom' | 'blast'
-  | 'coin' | 'no' | 'warn' | 'open' | 'tick' | 'tank' | 'sam' | 'samWarn' | 'refuel' | 'low';
+  | 'coin' | 'no' | 'warn' | 'open' | 'tick' | 'tank' | 'sam' | 'samWarn' | 'refuel' | 'low' | 'snatch' | 'pause'
+  | 'resume' | 'step' | 'confirm' | 'ceasefire' | 'win' | 'defeat' | 'hiscore';
 
 export class Sfx {
   private last = new Map<SfxName, number>();
@@ -99,6 +100,39 @@ export class Sfx {
         break;
       case 'no':
         s.fm(140, 0.14, 0.14, { ratio: 1.01, index: 4, type: 'square' });
+        break;
+      case 'snatch':
+        // The Viper took a crate: the coin's two notes, falling.
+        s.fm(hz(76), 0.09, 0.08, { ratio: 2, index: 1 });
+        s.fm(hz(71), 0.2, 0.08, { ratio: 2, index: 1 }, t + 0.07);
+        break;
+      case 'pause':
+        s.fm(hz(76), 0.08, 0.1, { ratio: 2, index: 1 });
+        s.fm(hz(64), 0.16, 0.1, { ratio: 2, index: 1 }, t + 0.08);
+        break;
+      case 'resume':
+        s.fm(hz(64), 0.08, 0.1, { ratio: 2, index: 1 });
+        s.fm(hz(76), 0.16, 0.1, { ratio: 2, index: 1 }, t + 0.08);
+        break;
+      case 'step':
+        s.fm(hz(79), 0.05, 0.08, { index: 0.6 });
+        break;
+      case 'confirm':
+        s.fm(hz(76), 0.06, 0.1, { ratio: 2, index: 1.2 });
+        s.fm(hz(83), 0.14, 0.1, { ratio: 2, index: 1.2 }, t + 0.06);
+        break;
+      case 'ceasefire':
+        // Thirty seconds left: three falling bugle-like calls.
+        [83, 79, 76].forEach((m, i) => s.fm(hz(m), 0.22, 0.12, { ratio: 1, index: 2.5, type: 'triangle' }, t + i * 0.24));
+        break;
+      case 'win':
+        [64, 71, 76, 79, 83, 88].forEach((m, i) => s.fm(hz(m), i === 5 ? 0.7 : 0.16, 0.12, { ratio: 2, index: 1.6 }, t + i * 0.1));
+        break;
+      case 'defeat':
+        [76, 74, 71, 67, 64].forEach((m, i) => s.fm(hz(m), i === 4 ? 0.8 : 0.22, 0.12, { index: 2.2 }, t + i * 0.16));
+        break;
+      case 'hiscore':
+        [76, 79, 83, 88, 91, 95].forEach((m, i) => s.fm(hz(m), 0.12, 0.1, { ratio: 2, index: 1 }, t + 0.9 + i * 0.07));
         break;
     }
   }

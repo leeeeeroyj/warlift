@@ -148,12 +148,33 @@ export const HQ = { hp: 100, range: 74, rate: 0.9, warn: 0.3, damage: 1 };
 /** Your gunship's armour, the seconds it's down before it's back over the helipad, then the seconds it can't be hit. Over your pads it repairs a hit every `repair` seconds. */
 export const ARMOUR = { max: 5, down: 3, safe: 2, repair: 1.5 };
 
-/** Score: an outpost is worth `outpost` times 1, 2 past `deep[0]` px or 3 past `deep[1]` px; each hit on the enemy HQ `hqHit`. */
-export const SCORE = { outpost: 300, deep: [700, 1000], hqHit: 10 };
+/**
+ * Score: an outpost is worth `outpost` times 1, 2 past `deep[0]` px or 3 past `deep[1]` px; each hit on the enemy HQ
+ * `hqHit`; the Viper `viper`, twice that if it's carrying. Winning an operation adds `win`, `perOutpost` for each
+ * outpost you hold and `perSecond` for each second left on the ceasefire clock.
+ */
+export const SCORE = { outpost: 300, deep: [700, 1000], hqHit: 10, viper: 500, win: 5000, perOutpost: 1000, perSecond: 5 };
+
+/** An operation ends at the ceasefire, `secs` into the battle; the warning sounds `warn` seconds before. */
+export const CEASEFIRE = { secs: 360, warn: 30 };
 
 /**
- * Until the Viper arrives (milestone 4), the enemy sends units on foot from its HQ, paid for from its own credits:
- * `size` rifle squads, the first after `first` seconds and then every `every`, plus the next of `extra` in turn when it
- * can afford it, with no more than `cap` of its units in the field.
+ * The enemy commander's gunship. It flies, carries, refuels and repairs by your rules, with more `armour`, and is back
+ * over its helipad `down` seconds after going down. Its cannon fires every `rate` s with `spread` radians of scatter
+ * (less in later operations) at your gunship within `duel` px while it has 3 armour or more, else at your units within
+ * `strafe` px. It detours for a crate within `crate` px unless it carries a tank.
  */
-export const WAVES = { first: 25, every: 30, size: 2, cap: 12, extra: ['scout', 'tank', 'sam'] as Kind[] };
+export const VIPER = { armour: 8, down: 5, rate: 0.24, duel: 95, strafe: 70, crate: 60 };
+
+/**
+ * Each operation's enemy commander: the Viper's speed (× yours), the seconds it waits after buying or dropping
+ * (`think`), extra income a second (`bonus`), its aim (`spread`, radians) and how well it plans (`skill`, 0..1: at
+ * 0.35 it answers threats to its outposts, at 0.7 it screens its front with a SAM site and sends rifles where they're
+ * least opposed). It never gets more armour.
+ */
+export const OPERATIONS = [
+  { speed: 0.9, think: 1.3, bonus: 0, spread: 0.12, skill: 0 },
+  { speed: 0.95, think: 0.9, bonus: 0.25, spread: 0.09, skill: 0.35 },
+  { speed: 1.0, think: 0.6, bonus: 0.75, spread: 0.06, skill: 0.7 },
+  { speed: 1.05, think: 0.3, bonus: 1.5, spread: 0.04, skill: 1 },
+];

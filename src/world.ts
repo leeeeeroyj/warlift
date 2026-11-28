@@ -1,7 +1,7 @@
 // Dresses a map: places the scenery from its seed, bakes the ground, flat details and shadows into one texture, and
 // stands the tall scenery up as sprites sorted by their ground point. Title and battle share one bake per map.
 import Phaser from 'phaser';
-import type { MapDef, Point } from './maps';
+import type { MapDef, Point, Terrain } from './maps';
 import { bakeTerrain, fbm, Ground, rng, type BakedGround } from './terrain';
 
 /** Scenery sprite strips (tools/sprite_slots.json, "strip": true): 16 px frames, one per variant. */
@@ -44,6 +44,17 @@ export interface Dressing {
   flats: Placed[];
 }
 
+/**
+ * What grows on each terrain. Inside woods: the chance of an oak, a bush or a stump instead of a pine. Out in the
+ * open: how many lone trees, bushes, stones and tufts, × the grassland's.
+ */
+const FLORA: Record<Terrain, { oak: number; bush: number; stump: number; trees: number; shrubs: number; stones: number; tufts: number }> = {
+  grass: { oak: 0.22, bush: 0, stump: 0, trees: 1, shrubs: 1, stones: 1, tufts: 1 },
+  desert: { oak: 0.4, bush: 0.6, stump: 0, trees: 0.05, shrubs: 0.45, stones: 2.2, tufts: 0.3 },
+  snow: { oak: 0, bush: 0, stump: 0.05, trees: 0.8, shrubs: 0.3, stones: 1, tufts: 0.15 },
+  scorched: { oak: 0, bush: 0.1, stump: 0.5, trees: 0.15, shrubs: 0.3, stones: 1.4, tufts: 0.3 },
+};
+
 const PROP_SIZE: Record<PropKind, { r: number; tall: number; hp: number }> = {
   tree: { r: 4, tall: 15, hp: Infinity },
   shrub: { r: 3, tall: 8, hp: Infinity },
@@ -59,6 +70,7 @@ const PROP_SIZE: Record<PropKind, { r: number; tall: number; hp: number }> = {
 /** Places every piece of scenery for a map, from its seed. Pure apart from reading the baked ground's kinds. */
 export function dress(map: MapDef, ground: BakedGround): Dressing {
   const r = rng(map.seed * 7 + 1);
+  const flora = FLORA[map.terrain];
   const props: Prop[] = [];
   const flats: Placed[] = [];
   const pick = (n: number) => Math.floor(r() * n);
@@ -89,8 +101,11 @@ export function dress(map: MapDef, ground: BakedGround): Dressing {
     for (let i = 0, placed = 0; i < 400 && placed < (c.r * c.r) / 26; i++) {
       const { x, y } = inDisc(c.x, c.y, c.r);
       if (!clear(x, y, 3, 7)) continue;
-      const oak = r() < 0.22;
-      stand(oak ? 'oaks' : 'pines', pick(oak ? STRIPS.oaks : STRIPS.pines), 'tree', x, y);
+      const roll = r();
+      if (roll < flora.bush) stand('shrubs', pick(STRIPS.shrubs), 'shrub', x, y);
+      else if (roll < flora.bush + flora.stump) stand('stumps', pick(4), 'shrub', x, y);
+      else if (roll < flora.bush + flora.stump + flora.oak) stand('oaks', pick(STRIPS.oaks), 'tree', x, y);
+      else stand('pines', pick(STRIPS.pines), 'tree', x, y);
       placed++;
     }
     for (let i = 0; i < c.r * 0.8; i++) {
@@ -202,10 +217,19 @@ export function dress(map: MapDef, ground: BakedGround): Dressing {
   for (let i = 0; i < 9000; i++) {
     const x = r() * map.width, y = r() * map.height, f = field(x, y), roll = r();
     if (nearSite(x, y)) continue;
-    if (roll < 0.004 + f * 0.012 && clear(x, y, 3, 8)) stand(r() < 0.6 ? 'pines' : 'oaks', pick(6), 'tree', x, y);
-    else if (roll < 0.012 + f * 0.03 && clear(x, y, 2, 6)) stand(r() < 0.85 ? 'shrubs' : 'stumps', pick(r() < 0.85 ? STRIPS.shrubs : 4), 'shrub', x, y);
-    else if (roll < 0.016 + f * 0.034 && clear(x, y, 2, 6)) stand('stones', pick(STRIPS.stones), 'stone', x, y);
-    else if (roll < 0.03 + f * 0.04 && ground.kindAt(x, y) === Ground.Field) lay('tufts', pick(STRIPS.tufts), x, y);
+    // Cumulative bands: a roll that lands in one band but has no room falls through to the next.
+    const tree = (0.004 + f * 0.012) * flora.trees, shrub = tree + (0.008 + f * 0.018) * flora.shrubs;
+    const stone = shrub + (0.004 + f * 0.004) * flora.stones, tuft = stone + (0.014 + f * 0.006) * flora.tufts;
+    if (roll < tree && clear(x, y, 3, 8)) stand(r() < 0.6 || !flora.oak ? 'pines' : 'oaks', pick(6), 'tree', x, y);
+    else if (roll < shrub && clear(x, y, 2, 6)) {
+      // The frame count follows the strip (stumps has fewer frames than bushes). The second roll is spent anyway, so
+      // The Valley's scenery stays where it was.
+      const bush = r() < 0.85 - flora.stump;
+      r();
+      stand(bush ? 'shrubs' : 'stumps', pick(bush ? STRIPS.shrubs : 4), 'shrub', x, y);
+    }
+    else if (roll < stone && clear(x, y, 2, 6)) stand('stones', pick(STRIPS.stones), 'stone', x, y);
+    else if (roll < tuft && ground.kindAt(x, y) === Ground.Field) lay('tufts', pick(STRIPS.tufts), x, y);
   }
 
   props.sort((a, b) => a.y - b.y || a.x - b.x);

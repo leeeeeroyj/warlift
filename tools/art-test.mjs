@@ -13,8 +13,8 @@ await sleep(1500);
 await shot('1-title');
 await tap('Enter');
 await until(() => evaluate(`__warlift.scene.isActive('battle') && !!${battle}.war`));
-// No enemy waves: the cannon's 30° targeting would land rounds on them.
-await evaluate(`${battle}.war.nextWave = 1e9`);
+// No Viper: the cannon's 30° targeting would land rounds on it, and it would fire back.
+await evaluate(`${battle}.viperBenched = true`);
 await sleep(800);
 
 // Scenery: plenty of it, standing only on open ground (camps and outposts may stand on their pads), drawn in ground order.

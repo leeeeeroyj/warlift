@@ -1,7 +1,7 @@
 // The ground war, apart from any drawing: units and their orders, outposts changing hands, the HQs and their guns,
-// ground fire, crates, credits, score and the enemy's waves. The battle scene flies the gunship, draws all this, and
-// hears about what happens through `WarEvents`.
-import { HQ, RULES, SCORE, SHOTS, UNITS, WAVES, type Kind, type Order, type ShotKind } from './config';
+// ground fire, crates, credits and score. The battle scene flies both gunships, draws all this, and hears about what
+// happens through `WarEvents`.
+import { HQ, RULES, SCORE, SHOTS, UNITS, type Kind, type Order, type ShotKind } from './config';
 import type { MapDef, Point } from './maps';
 import { Nav, segmentDistance, type Obstacle } from './nav';
 
@@ -114,11 +114,11 @@ export class War {
   crates: Crate[] = [];
   credits: [number, number] = [RULES.startCredits, RULES.startCredits];
   score = 0;
-  /** Seconds of play, for the waves. */
+  /** Seconds of battle, for the ceasefire. */
   clock = 0;
-  nextWave: number = WAVES.first;
-  /** Which of `WAVES.extra` the enemy buys next. */
-  private extra = 0;
+  /** Extra credits a second on top of income, per side (the enemy's grows with each operation). */
+  bonus: [number, number] = [0, 0];
+  private bonusAcc: [number, number] = [0, 0];
   readonly nav: Nav;
   /** Woods and rock fields, which stop ground fire. */
   private cover: Obstacle[];
@@ -158,6 +158,11 @@ export class War {
     const hq = this.hqs[side];
     if (Math.abs(x - hq.slab.x) <= 40 && Math.abs(y - hq.slab.y) <= 30) return hq;
     return this.outposts.find((o) => o.owner === side && Math.hypot(o.x - x, o.y - y) < RULES.padR) ?? null;
+  }
+
+  /** Where this side's gunship can buy and refuel: its helipad, and the outposts it holds. */
+  padsOf(side: Side): Point[] {
+    return [this.hqs[side].pad, ...this.outposts.filter((o) => o.owner === side)];
   }
 
   /** The nearest unit of this side within `RULES.liftR` of (x, y). */
@@ -228,7 +233,6 @@ export class War {
 
   update(dt: number, flyers: Flyer[]) {
     this.clock += dt;
-    this.waves();
     this.updateUnits(dt, flyers);
     this.updateHqs(dt, flyers);
     this.updateShots(dt, flyers);
@@ -246,34 +250,12 @@ export class War {
     this.income += dt;
     while (this.income >= 1) {
       this.income -= 1;
-      for (const s of [YOU, ENEMY] as Side[]) this.credits[s] += this.incomeOf(s);
-    }
-  }
-
-  /**
-   * The enemy's units, on foot from its HQ until the Viper can fly them in, bought with its own credits: rifle squads
-   * to take outposts, then a scout car, a tank or a SAM site in turn. A SAM site sets up at the enemy's front.
-   */
-  private waves() {
-    if (this.clock < this.nextWave) return;
-    this.nextWave += WAVES.every;
-    const hq = this.hqs[ENEMY];
-    let room = WAVES.cap - this.units.filter((u) => u.side === ENEMY).length, row = 0;
-    const buy = (kind: Kind) => {
-      if (room <= 0 || this.credits[ENEMY] < UNITS[kind].cost) return null;
-      this.credits[ENEMY] -= UNITS[kind].cost;
-      room--;
-      return this.spawn(ENEMY, kind, hq.pad.x - 10, hq.pad.y - 12 + 10 * row++);
-    };
-    for (let i = 0; i < WAVES.size; i++) buy('infantry');
-    const u = buy(WAVES.extra[this.extra % WAVES.extra.length]);
-    if (!u) return;
-    this.extra++;
-    if (u.kind === 'sam') {
-      const front = this.outposts.filter((o) => o.owner === ENEMY).sort((a, b) => a.x - b.x)[0];
-      const at = front ? { x: front.x - 24, y: front.y + 8 } : { x: hq.pad.x - 40, y: hq.pad.y };
-      u.ax = at.x;
-      u.ay = at.y;
+      for (const s of [YOU, ENEMY] as Side[]) {
+        this.bonusAcc[s] += this.bonus[s];
+        const extra = Math.floor(this.bonusAcc[s]);
+        this.bonusAcc[s] -= extra;
+        this.credits[s] += this.incomeOf(s) + extra;
+      }
     }
   }
 
@@ -312,10 +294,9 @@ export class War {
       u.ang += dt * (st.speed / 40);
       return { x: at.x + Math.cos(u.ang) * 38, y: at.y + Math.sin(u.ang) * 30 };
     }
-    // PUSH: the nearest enemy outpost, then the enemy HQ.
-    const o = nearest(this.outposts, u, (o) => o.owner === other(u.side));
-    if (o) return { x: o.x + (u.side === YOU ? -14 : 14), y: o.y + 6 };
-    const hq = this.hqs[other(u.side)];
+    // PUSH: the nearest enemy outpost, or the enemy HQ if that's nearer (or there are none).
+    const o = nearest(this.outposts, u, (o) => o.owner === other(u.side)), hq = this.hqs[other(u.side)];
+    if (o && (hq.hp <= 0 || dist(u, o) < dist(u, hq))) return { x: o.x + (u.side === YOU ? -14 : 14), y: o.y + 6 };
     return { x: hq.x + (u.side === YOU ? -st.range + 8 : st.range - 8), y: hq.y + 10 };
   }
 

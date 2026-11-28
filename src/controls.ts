@@ -25,13 +25,18 @@ export interface ControlState {
   mute: boolean;
   /** P on the keyboard, Start on a controller (Start also confirms, for menus). */
   pause: boolean;
+  /**
+   * A menu step since the last read: -1 for up or left, 1 for down or right, from a key or a D-pad press (latched, so
+   * a tap shorter than a frame still steps). 0 otherwise; the stick is read from `move`.
+   */
+  nav: number;
   device: Device;
 }
 
 const DEADZONE = 0.2;
 const TRIGGER_THRESHOLD = 0.3;
 // Standard gamepad mapping (Xbox layout).
-const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, BACK: 8, START: 9 } as const;
+const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, BACK: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 } as const;
 const TRACKED = Object.values(BTN);
 
 type KeyName = 'LEFT' | 'RIGHT' | 'UP' | 'DOWN' | 'A' | 'D' | 'W' | 'S' | 'SPACE' | 'Z' | 'J' | 'X' | 'K' | 'SHIFT';
@@ -96,6 +101,7 @@ export class Controls {
     this.rightClick = false;
     let mute = just('KeyM');
     let pause = just('KeyP');
+    let nav = just('ArrowUp', 'ArrowLeft', 'KeyW', 'KeyA') ? -1 : just('ArrowDown', 'ArrowRight', 'KeyS', 'KeyD') ? 1 : 0;
     if (move.x || move.y || fire || grab || confirm || back || mute || pause) this.device = 'kbm';
 
     const pad = this.pad();
@@ -128,6 +134,8 @@ export class Controls {
       back ||= edges.has(BTN.BACK);
       mute ||= edges.has(BTN.Y);
       pause ||= edges.has(BTN.START);
+      if (edges.has(BTN.UP) || edges.has(BTN.LEFT)) nav = -1;
+      else if (edges.has(BTN.DOWN) || edges.has(BTN.RIGHT)) nav = 1;
     }
 
     const len = Math.hypot(move.x, move.y);
@@ -138,7 +146,7 @@ export class Controls {
     const aim = mouseFire ? { x: pointer.x, y: pointer.y } : null;
     return {
       move, fire, grab, grabPressed, grabMouse, cursor: { x: pointer.x, y: pointer.y }, pointer: aim, stick, confirm, back, mute, pause,
-      device: this.device,
+      nav, device: this.device,
     };
   }
 }

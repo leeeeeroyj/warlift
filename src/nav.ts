@@ -57,6 +57,14 @@ export class Nav {
     return best ?? goal;
   }
 
+  /** `p` if a unit can stand there, else the centre of the nearest cell it can. */
+  openPoint(p: Point): Point {
+    const cell = this.cellAt(p);
+    if (!this.blocked[cell]) return p;
+    const o = this.open(cell), c = NAV.cell;
+    return { x: ((o % this.cols) + 0.5) * c, y: (Math.floor(o / this.cols) + 0.5) * c };
+  }
+
   /** True if the field from `to` reaches `from`. */
   reachable(from: Point, to: Point) {
     return this.field(to)[this.open(this.cellAt(from))] < FAR;

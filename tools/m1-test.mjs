@@ -23,6 +23,8 @@ check('every sprite and scenery strip loaded', await evaluate(`['gunship','rival
 
 await tap('Enter');
 await until(() => evaluate(`__warlift.scene.isActive('battle') && __warlift.scene.isActive('hud')`));
+// The Viper would shoot the gunship down at the far corners; it has a test of its own.
+await evaluate(`${battle}.viperBenched = true`);
 await sleep(800);
 const state = () => evaluate(`(() => { const s = ${battle}; return { ...s.craft, view: s.view(), camF: { ...s.camF }, time: s.time.now }; })()`);
 const s0 = await state();
@@ -85,7 +87,10 @@ await sleep(1500);
 await shot('4-mid-map');
 console.log(`fps while playing (headless, SwiftShader): ${await evaluate(`Math.round(__warlift.loop.actualFps)`)}`);
 
+// Esc pauses; Esc again, from the pause panel, goes to the title.
+await tap('Escape');
+await until(() => evaluate(`${battle}.paused`), 3000).catch(() => {});
 await tap('Escape');
 await until(() => evaluate(`__warlift.scene.isActive('title') && !__warlift.scene.isActive('hud')`), 5000)
-  .then(() => check('Esc returns to the title and the HUD stops', true), () => check('Esc returns to the title and the HUD stops', false));
+  .then(() => check('Esc pauses, and Esc again returns to the title and the HUD stops', true), () => check('Esc pauses, and Esc again returns to the title and the HUD stops', false));
 done();

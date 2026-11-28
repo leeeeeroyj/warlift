@@ -26,7 +26,8 @@ export class GunshipView {
   private cargo: Phaser.GameObjects.Image;
   private spin = 0;
 
-  constructor(scene: Phaser.Scene, key: 'gunship' | 'rival' = 'gunship', depth = 8000) {
+  /** `dark` draws it darker (the enemy's), by brightness rather than hue. */
+  constructor(scene: Phaser.Scene, key: 'gunship' | 'rival' = 'gunship', depth = 8000, private readonly dark = false) {
     this.shadow = scene.add.graphics().setDepth(-8000);
     this.cargo = scene.add.image(0, 0, 'infantry').setDepth(depth - 2).setOrigin(0.5, 0).setVisible(false);
     this.rim = RIM.map(() => scene.add.image(0, 0, key).setDepth(depth - 1).setTint(0xeef0e6).setTintMode(Phaser.TintModes.FILL).setAlpha(0.4));
@@ -46,6 +47,7 @@ export class GunshipView {
     const top = y - GUNSHIP.altitude + bob, flip = face !== FACING.gunship;
     this.sprite.setPosition(x, top).setFlipX(flip);
     if (look.white) this.sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else if (this.dark) this.sprite.setTint(0x8c8c8c).setTintMode(Phaser.TintModes.MULTIPLY);
     else this.sprite.clearTint();
     RIM.forEach(([dx, dy], i) => this.rim[i].setPosition(x + dx, top + dy).setFlipX(flip));
 
@@ -71,6 +73,7 @@ export class GunshipView {
     if (look.carry) {
       r.fillStyle(0x0b0d0b).fillRect(x, top + 4, 2, 5).fillStyle(0xe8e0d0).fillRect(x, top + 4, 1, 5);
       this.cargo.setTexture(look.carry).setPosition(x, top + 7).setFlipX(flip);
+      if (this.dark) this.cargo.setTint(0x8c8c8c).setTintMode(Phaser.TintModes.MULTIPLY);
     }
   }
 }

@@ -19,9 +19,10 @@ export class Music {
 
   constructor(private readonly synth: Synth) {}
 
-  start() {
+  /** Starts the loop from its top, or from where `stop` left it with `resume`. */
+  start(resume = false) {
     if (this.timer) return;
-    this.step = 0;
+    if (!resume) this.step = 0;
     this.next = 0;
     this.timer = setInterval(() => this.schedule(), 25);
   }
